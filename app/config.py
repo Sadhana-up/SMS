@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     fps: int = 30
     width: int = 1920
     height: int = 1080
+    adk_model: str = "gemini-flash-latest"
 
 
 settings = Settings()
