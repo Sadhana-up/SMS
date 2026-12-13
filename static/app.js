@@ -8,6 +8,8 @@ const barFill = document.getElementById("bar-fill");
 const storyboardEl = document.getElementById("storyboard");
 const lessonTitle = document.getElementById("lesson-title");
 const scenesEl = document.getElementById("scenes");
+const researchEl = document.getElementById("research");
+const researchBody = document.getElementById("research-body");
 const errorEl = document.getElementById("error");
 
 let activeStream = null;
@@ -85,6 +87,50 @@ function renderStoryboard(lesson) {
   storyboardEl.hidden = false;
 }
 
+function parseResearch(text) {
+  const explanationMarker = "EXPLANATION:";
+  const narrationMarker = "NARRATION:";
+  const expIdx = text.indexOf(explanationMarker);
+  const narrIdx = text.indexOf(narrationMarker);
+
+  if (expIdx === -1 || narrIdx === -1 || narrIdx < expIdx) {
+    return { explanation: text.trim(), narration: "" };
+  }
+
+  const explanation = text
+    .slice(expIdx + explanationMarker.length, narrIdx)
+    .trim();
+  const narration = text.slice(narrIdx + narrationMarker.length).trim();
+  return { explanation, narration };
+}
+
+function researchBlock(label, body, className) {
+  const block = document.createElement("div");
+  block.className = `research-block${className ? ` ${className}` : ""}`;
+
+  const labelEl = document.createElement("span");
+  labelEl.className = "research-label";
+  labelEl.textContent = label;
+
+  const textEl = document.createElement("p");
+  textEl.textContent = body;
+
+  block.append(labelEl, textEl);
+  return block;
+}
+
+function renderResearch(text) {
+  if (!text) return;
+
+  const { explanation, narration } = parseResearch(text);
+  researchBody.replaceChildren();
+  researchBody.appendChild(researchBlock("Explanation", explanation));
+  if (narration) {
+    researchBody.appendChild(researchBlock("Narration", narration, "narration"));
+  }
+  researchEl.hidden = false;
+}
+
 function handleEvent(job) {
   setStatus(job.progress, job.message);
 
@@ -93,6 +139,10 @@ function handleEvent(job) {
     closeStream();
     submitBtn.disabled = false;
     return;
+  }
+
+  if (job.research) {
+    renderResearch(job.research);
   }
 
   if (job.lesson) {
@@ -131,6 +181,8 @@ form.addEventListener("submit", async (event) => {
   submitBtn.disabled = true;
   storyboardEl.hidden = true;
   scenesEl.replaceChildren();
+  researchEl.hidden = true;
+  researchBody.replaceChildren();
   clearError();
   setStatus(0, "Submitting...");
 

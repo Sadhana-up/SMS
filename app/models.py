@@ -52,5 +52,6 @@ class Job(BaseModel):
     status: JobStatus = JobStatus.queued
     progress: int = 0
     message: str = ""
+    research: str | None = None
     lesson: Lesson | None = None
     error: str | None = None

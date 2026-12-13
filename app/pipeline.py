@@ -1,5 +1,4 @@
-import asyncio
-
+from app.ai import run_research
 from app.config import settings
 from app.models import JobStatus, Lesson, Scene, Visual, VisualType
 from app.store import store
@@ -68,10 +67,16 @@ async def run_pipeline(job_id: str, question: str) -> None:
             progress=10,
             message="Analyzing the question...",
         )
-        await asyncio.sleep(0.4)
 
-        store.update(job_id, progress=40, message="Drafting the scene script...")
-        await asyncio.sleep(0.4)
+        store.update(job_id, progress=30, message="Researching the topic with ADK...")
+        research = await run_research(question)
+
+        store.update(
+            job_id,
+            progress=60,
+            message="Explanation ready. Drafting the storyboard...",
+            research=research,
+        )
 
         lesson = build_storyboard(question)
 
