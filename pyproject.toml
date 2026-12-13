@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "sse-starlette>=2.1",
+    "google-adk>=2.16.1",
 ]
 
 [tool.uv]
