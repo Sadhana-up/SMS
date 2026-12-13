@@ -1,15 +1,36 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
+venv/
+env/
 .env
+.env.*
+!.env.example
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
 
 # OS / editor
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
+*.swp
+
+# Logs
+*.log
 
 # Local artifacts
 output/
