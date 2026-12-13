@@ -192,6 +192,56 @@ body {
   font-size: 11px;
 }
 
+.research { margin-top: 32px; }
+
+.research-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.research-head h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.research-body {
+  display: grid;
+  gap: 14px;
+}
+
+.research-block {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  animation: rise 0.35s ease both;
+}
+
+.research-label {
+  display: inline-block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.research-block p {
+  margin: 0;
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.research-block.narration p {
+  color: var(--muted);
+  font-style: italic;
+}
+
 .error {
   margin-top: 20px;
   color: var(--error);
