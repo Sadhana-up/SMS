@@ -1,327 +1,52 @@
-================================================================================
-AI EXPLAINER VIDEO SYSTEM — IMPLEMENTATION PROCEDURE
-================================================================================
-Companion file: TECH_STACK.txt (read that for what tools to use and why)
-Last updated: 2026-12-08
+# AI Educational Video Generator – Workflow
 
-This file is the WHAT + HOW (the plan, the pipeline, the steps, the code shape).
-TECH_STACK.txt is the WITH WHAT (libraries, services, licenses, alternatives).
+1. **User Input**
+   - User asks a question (e.g., "What is Machine Learning?").
 
---------------------------------------------------------------------------------
-0. THE PRODUCT IN ONE PARAGRAPH
---------------------------------------------------------------------------------
-A student asks a question (e.g. "I don't understand photosynthesis"). An LLM
-turns the answer into a STRUCTURED scene script. Each scene's narration is
-converted to speech (TTS) and its exact audio duration is measured. Each scene
-is then rendered by Remotion into a short MP4 clip WITH its audio. Clips are
-rendered in the background and delivered to the student one at a time (streamed
-sequentially) so the first clip plays long before the whole video is ready.
-Long videos = more scenes = more chunks. Results are cached by question hash.
+2. **AI Processing – Google ADK**
+   - Understands the user's question.
+   - Uses tools when necessary.
+   - Generates an accurate educational explanation.
+   - Creates narration text.
+   
+3. **Scene Planning**
+   - ADK generates structured JSON containing:
+     - Scene descriptions.
+     - Scene types.
+     - Narration scripts.
+     - Visual instructions.
+     - Scene durations and timestamps.
+     - Required visual component names and properties.
 
---------------------------------------------------------------------------------
-1. WHY THIS DESIGN (THE 5 HARD PROBLEMS)
---------------------------------------------------------------------------------
-These are the things that will bite you, and the rules that avoid them:
+4. **Scene Processing / Translator**
+   - Validates the generated JSON.
+   - Identifies scene types.
+   - Maps JSON scene descriptions to existing React components.
+   - Prepares the scenes for Remotion.
 
-1) RENDER LATENCY
-   - Remotion rendering is slow and CPU/RAM heavy (60-90s of 1080p can take
-     30s-2min). You CANNOT render inside a request/response cycle.
-   - RULE: rendering is ALWAYS an async background job. Use a job queue.
-   - RULE: build the Remotion bundle ONCE and reuse the serveUrl. Never
-     re-bundle per request.
+5. **Component Retrieval and Caching**
+   - Searches the reusable component library.
+   - Reuses existing animations, diagrams and visual assets.
+   - Creates new visuals when suitable components are unavailable.
 
-2) STRUCTURED OUTPUT
-   - Remotion cannot consume freeform prose. The LLM must emit a strict JSON
-     scene schema, validated (Zod on JS side / Pydantic on Python side).
-   - RULE: JSON mode / tool-calling + schema validation + 1 retry + a safe
-     fallback template if validation keeps failing.
+6. **Parallel Audio and Visual Preparation**
+   - TTS converts narration into speech.
+   - Generates audio timing/alignment information.
+   - React components prepare the required visuals and animations.
 
-3) AUDIO/TIMING SYNC
-   - The voice must drive the visuals, never the reverse.
-   - RULE: generate TTS per scene FIRST, measure duration with ffprobe, THEN
-     set durationInFrames = round(durationSec * fps).
+7. **Video Rendering – Remotion**
+   - Receives the prepared scenes and audio.
+   - Arranges scenes sequentially on a timeline.
+   - Synchronizes animations, narration and audio.
+   - Renders the video frame by frame.
 
-4) STREAMING
-   - A single MP4 cannot be progressively streamed well (moov atom at end).
-   - RULE: one scene = one chunk clip. Serve chunks sequentially as they
-     finish (or convert to HLS later). The student watches chunk 1 while
-     chunk 2 renders.
+8. **Final Output**
+   - FFmpeg encodes the final video.
+   - Generates the final MP4.
+   - The user can watch the educational video.
 
-5) QUALITY / COST / LEGAL
-   - Education = wrong facts are costly. Ground answers in retrieved curriculum
-     (RAG), not raw LLM memory.
-   - Per-video cost is real (LLM + TTS + render CPU + storage/CDN).
-     RULE: cache aggressively by hash(question + context). Reuse forever.
-   - Remotion license: free for individuals / companies <= 3 people;
-     paid company license required at 4+ employees. Budget for it.
+---
 
---------------------------------------------------------------------------------
-2. HIGH-LEVEL ARCHITECTURE
---------------------------------------------------------------------------------
-Student query
-   |
-   v
-[FastAPI (Python)] -- orchestrator
-   |-- 1. validate query
-   |-- 2. optional RAG retrieval over curriculum
-   |-- 3. LLM -> structured scene JSON
-   |-- 4. TTS per scene (audio file + measured duration)
-   |-- 5. enqueue render job (Redis + Celery/RQ/Arq)
-   |
-   v
-[Redis queue]
-   |
-   v
-[Node/TS render worker] -- uses @remotion/renderer (headless Chrome)
-   |-- render scene 1 -> chunk_01.mp4
-   |-- render scene 2 -> chunk_02.mp4
-   |-- ... (can be parallelized across workers)
-   |-- upload each chunk to S3/R2
-   |-- publish progress events
-   |
-   v
-[Object storage S3/R2]  +  [SSE / WebSocket to frontend]
-   |
-   v
-[Frontend] plays chunk_01, then chunk_02, ... as they arrive
+## Overall Pipeline
 
-KEY SEPARATION OF CONCERNS:
-- Python owns: API, auth, LLM calls, TTS calls, DB, queue, caching, progress.
-- Node owns: ONLY rendering Remotion compositions to MP4. Kept small and
-  stateless. Python calls it via the queue (or HTTP).
-- Why not one language? Remotion is React/TS. Your repo is Python. A small
-  Node render worker is the clean divide. (You COULD do everything in Node/
-  Next.js instead — see TECH_STACK.txt alternate path.)
-
---------------------------------------------------------------------------------
-3. DATA MODEL / SCENE SCHEMA (THE CONTRACT)
---------------------------------------------------------------------------------
-Everything hinges on this JSON. Design it carefully.
-
-{
-  "title": "What is photosynthesis?",
-  "fps": 30,
-  "width": 1920,
-  "height": 1080,
-  "scenes": [
-    {
-      "id": "s1",
-      "heading": "Photosynthesis",
-      "narration": "Photosynthesis is how plants turn light into food.",
-      "visual": {
-        "type": "diagram",              // "title" | "bullets" | "diagram" | "equation"
-        "elements": ["sun", "leaf", "glucose"],
-        "bullets": []
-      },
-      "audioUrl": "s3://bucket/jobs/<id>/s1.mp3",
-      "audioDurationSec": 8.42,          // filled AFTER TTS + ffprobe
-      "durationInFrames": 253            // filled AFTER duration measured
-    }
-  ]
-}
-
-RULES FOR THE SCHEMA:
-- One scene = one streaming unit = one rendered chunk.
-- Keep scenes SHORT: target 8-15 seconds each (roughly 20-40 words).
-- Allowed visual.type values must be a CLOSED enum the renderer supports.
-- The renderer should safely degrade: unknown type -> generic slide.
-
---------------------------------------------------------------------------------
-4. END-TO-END PROCEDURE (STEP BY STEP)
---------------------------------------------------------------------------------
-
-STEP 0 — One-time environment setup
-  - Install Python deps (FastAPI, httpx, pydantic, redis, celery/arq, boto3).
-  - Install Node deps in a separate render project folder (remotion, react,
-    @remotion/renderer, @remotion/cli).
-  - Install ffmpeg (and ffprobe) on every render host. Remotion also downloads
-    its own headless Chrome; ensure the render host has the system libraries
-    Chrome needs (on Linux: the usual libnss3, libatk, etc.).
-  - Provision: Redis, Postgres, S3/R2 bucket, LLM + TTS API keys.
-
-STEP 1 — Build the Remotion composition (the visual template)
-  - Create a Remotion project (see TECH_STACK.txt for packages).
-  - Create a `Lesson` composition that accepts one scene as inputProps and a
-    `LessonFull` composition that accepts the whole scene list (for preview).
-  - Use calculateMetadata to set durationInFrames from audio duration:
-        durationInFrames: Math.round(props.scene.audioDurationSec * fps)
-  - Put the narration audio inside the composition using <Audio src=... />.
-  - Implement the visual types: title, bullets, diagram, equation.
-  - Add captions using the scene's narration (or word timestamps later).
-  - Test in Remotion Studio locally. Verify audio length == composition length.
-  - Build the production bundle ONCE:  npx remotion bundle
-    Record the output folder path -> this is your `serveUrl`.
-
-STEP 2 — Prove the pipeline on ONE scene (no backend yet)
-  - Python script (or Node script) that:
-      a. calls the LLM with the question -> gets 1 scene JSON
-      b. validates the schema
-      c. calls TTS -> saves s1.mp3
-      d. ffprobe -> reads exact duration -> writes audioDurationSec
-      e. calls @remotion/renderer renderMedia for that one scene
-      f. asserts the output MP4 plays with correct voice + visuals
-  - Do NOT proceed until this single-clip round trip is reliable and timed.
-  - Measure: LLM time, TTS time, render time per scene. These set your budget.
-
-STEP 3 — FastAPI orchestration + job queue
-  - POST /ask  -> creates a job id, returns job id immediately (202 Accepted).
-  - Background task (Celery/RQ/Arq worker):
-        query -> RAG -> LLM -> validate -> TTS per scene -> measure durations
-        -> save scene manifest -> enqueue render jobs -> update status
-  - GET /jobs/{id}          -> status (queued | scripting | tt s | rendering | done)
-  - GET /jobs/{id}/events   -> SSE stream of progress events
-  - GET /jobs/{id}/manifest -> ordered list of chunk URLs (as they appear)
-
-STEP 4 — Node render worker
-  - Consumes render jobs from the queue (or is called by Python over HTTP).
-  - For each scene: selectComposition + renderMedia (same inputProps to both).
-  - IMPORTANT Remotion detail (confirmed from docs):
-        const composition = await selectComposition({serveUrl, id, inputProps});
-        await renderMedia({composition, serveUrl, codec:'h264',
-                           outputLocation, inputProps, concurrency:'50%'});
-  - Render scenes in bounded parallelism (e.g. 2-4 chunks per worker) so you
-    don't exhaust RAM/CPU. Tune `concurrency` per host.
-  - Upload each finished chunk to S3/R2; emit a "chunk ready" event.
-
-STEP 5 — Streaming to the frontend
-  - Frontend subscribes to SSE/WebSocket for job progress + chunk URLs.
-  - Play chunk_01 while chunk_02 renders. Queue the rest.
-  - MVP option: just wait for the full file and play it (fine for <30s answers).
-  - Chunked option (recommended): sequential <video> elements or MSE.
-  - Later/optional: transcode chunks to HLS with ffmpeg and serve a playlist.
-  - Signed URLs from S3/R2 so the bucket can stay private.
-
-STEP 6 — Caching
-  - Key = sha256(normalized_question + retrieved_context_ids + template_version).
-  - Before generating, check cache. If hit, return existing manifest + chunks.
-  - This is the single biggest lever for cost AND latency. Do it early.
-
-STEP 7 — Grounding / RAG (quality)
-  - Chunk + embed the curriculum/textbooks (see TECH_STACK for embeddings).
-  - On query: retrieve top-k passages -> include in the LLM prompt.
-  - Instruct the LLM to answer ONLY from provided context when context exists,
-    and to say "not covered" otherwise.
-  - Store citations in the scene JSON so the UI can show sources.
-
-STEP 8 — Captions + polish
-  - Simplest: render the scene narration as on-screen captions (already text).
-  - Accurate sync: use TTS word/character timestamps (ElevenLabs/Azure/OpenAI
-    provide them) OR run forced alignment (e.g. Whisper) on the audio.
-  - Add title cards, progress indicator, and a download button.
-
-STEP 9 — Observability + scale
-  - Log per-stage timings; track render queue depth + worker CPU.
-  - Alert on failed renders / TTS failures.
-  - Scale render workers horizontally (stateless; share S3 + queue).
-  - Consider Remotion Lambda (@remotion/lambda) if you outgrow your own workers.
-
---------------------------------------------------------------------------------
-5. CONCRETE CODE SHAPES
---------------------------------------------------------------------------------
-
---- Python: orchestration (pseudocode) ------------------------------------------
-def process_job(job_id, question):
-    ctx = rag_retrieve(question) if RAG_ENABLED else []
-    lesson = llm_scene_json(question, ctx)          # JSON mode
-    lesson = validate_or_repair(lesson)             # schema + 1 retry + fallback
-
-    for scene in lesson["scenes"]:
-        audio_path = tts(scene["narration"], out=f"{job_id}/{scene['id']}.mp3")
-        dur = ffprobe_duration(audio_path)          # seconds (float)
-        scene["audioDurationSec"] = dur
-        scene["audioUrl"] = upload(audio_path)      # s3/r2 url
-        scene["durationInFrames"] = round(dur * lesson["fps"])
-
-    save_manifest(job_id, lesson)
-    enqueue_render(job_id, lesson)                  # -> Node worker
-
---- Node: render one scene ------------------------------------------------------
-import {selectComposition, renderMedia} from '@remotion/renderer';
-
-async function renderScene(serveUrl, scene, fps, out) {
-  const inputProps = {scene, fps};
-  const composition = await selectComposition({serveUrl, id: 'Lesson', inputProps});
-  await renderMedia({
-    composition, serveUrl, codec: 'h264', outputLocation: out,
-    inputProps, concurrency: '50%',
-  });
-}
-
---- Remotion: dynamic duration from audio ---------------------------------------
-<Composition
-  id="Lesson"
-  component={Lesson}
-  fps={30}
-  width={1920}
-  height={1080}
-  durationInFrames={90}                 // placeholder, overridden below
-  defaultProps={{scene}}
-  calculateMetadata={async ({props}) => ({
-    durationInFrames: Math.round(props.scene.audioDurationSec * 30),
-    props,
-  })}
-/>
-
---- Remotion: audio inside a scene ----------------------------------------------
-import {Audio, staticFile} from 'remotion';
-<Audio src={scene.audioUrl} />   // or staticFile(audioFileName)
-
---------------------------------------------------------------------------------
-6. MVP BUILD ORDER (DO IT IN THIS ORDER)
---------------------------------------------------------------------------------
-1. Remotion `Lesson` composition taking the scene JSON. Verify in Studio.
-2. Single-scene Python script: LLM -> TTS -> ffprobe -> renderMedia. Proven E2E.
-3. FastAPI POST /ask + GET /jobs/{id} + Redis queue + SSE.
-4. Multi-scene chunking + S3 upload + sequential playback in frontend.
-5. Cache by question hash (huge win).
-6. RAG grounding + citations.
-7. Captions with accurate timestamps.
-8. Scale: parallel workers, then Remotion Lambda if needed.
-
-Ship a SLIDE-STYLE explainer first (title + bullets/diagram + captions + voice).
-It renders fast and is still valuable. Add motion/animation later.
-
---------------------------------------------------------------------------------
-7. PERFORMANCE / COST PLAYBOOK
---------------------------------------------------------------------------------
-- Lower fps to 24-30, and consider 1280x720 for drafts; render 1080p on demand.
-- Prefer simple animations (fades, slide-ins, Ken Burns on images) over heavy
-  per-frame effects; they render dramatically faster.
-- Reuse the built bundle; warm the headless Chrome.
-- Bound worker concurrency to fit RAM. More small workers > one huge worker.
-- Render scenes in parallel but cap total CPU; measure real throughput.
-- Cache: identical/near-identical questions should never re-render.
-- Store chunks in S3/R2 behind a CDN. Serve signed URLs.
-- Rough budget example: 90s video = ~6 scenes x 15s. TTS a few seconds;
-  render maybe 20-60s total with parallelism; first clip ready in ~10-15s.
-
---------------------------------------------------------------------------------
-8. ACCEPTANCE CHECKS (HOW TO KNOW EACH STEP WORKS)
---------------------------------------------------------------------------------
-- Single scene: MP4 duration == audio duration (within ~1 frame).
-- Voice matches visuals; no clipping; captions align.
-- /ask returns immediately; SSE shows staged progress.
-- Chunk 1 is playable before all chunks exist.
-- Cache hit returns the same chunks with no LLM/TTS/render calls.
-- Killing a render worker mid-job does not corrupt already-uploaded chunks.
-
---------------------------------------------------------------------------------
-9. GOTCHAS CHECKLIST
---------------------------------------------------------------------------------
-[ ] Remotion company license if 4+ employees.
-[ ] Headless Chrome system deps installed on Linux render hosts.
-[ ] ffmpeg/ffprobe present on render hosts (audio mux + duration).
-[ ] Bundle built once; serveUrl is stable across renders.
-[ ] Same inputProps passed to selectComposition AND renderMedia.
-[ ] TTS per scene (not one giant file) so chunks are independent.
-[ ] Scene length capped (8-15s) — long scenes hurt streaming + render time.
-[ ] Schema validated; fallback template exists.
-[ ] Cache key includes template version (so template changes invalidate).
-[ ] Private bucket + signed URLs; never expose raw object paths.
-[ ] API keys in env/secret manager, never in the repo.
-[ ] Rate-limit /ask to protect LLM + render spend.
-
-================================================================================
-END OF PROCEDURE. See TECH_STACK.txt for tools, versions, licenses, and
-alternatives (including the all-TypeScript path).
-================================================================================
+User Question → Google ADK → JSON Scene Plan → Scene Translator → Component Retrieval / Cache → TTS + Visual Preparation → Remotion → FFmpeg → Final MP4

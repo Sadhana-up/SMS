@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRX Explainer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <h1>Ask. Watch. Understand.</h1>
+      <p>Type a question and we'll turn the answer into an animated explainer storyboard.</p>
+    </header>
+
+    <form id="ask-form" class="ask-form" autocomplete="off">
+      <input
+        id="question"
+        name="question"
+        type="text"
+        placeholder="e.g. I don't understand photosynthesis"
+        maxlength="500"
+        required
+      />
+      <button id="submit" type="submit">Explain</button>
+    </form>
+
+    <section id="status" class="status" hidden>
+      <div class="status-head">
+        <span id="status-message">Working...</span>
+        <span id="status-progress" class="progress-label">0%</span>
+      </div>
+      <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+    </section>
+
+    <section id="storyboard" class="storyboard" hidden>
+      <div class="storyboard-head">
+        <h2 id="lesson-title"></h2>
+        <span class="badge">storyboard preview</span>
+      </div>
+      <div id="scenes" class="scenes"></div>
+    </section>
+
+    <p id="error" class="error" hidden></p>
+
+    <footer class="note">
+      Demo pipeline: the scene script is generated locally for now. TTS, rendering,
+      and video playback are the next steps.
+    </footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

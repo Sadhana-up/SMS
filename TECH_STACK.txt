@@ -1,212 +1,50 @@
-================================================================================
-AI EXPLAINER VIDEO SYSTEM — TECH STACK
-================================================================================
-Companion file: PROCEDURE.txt (read that for the plan, pipeline, and steps)
-Last updated: 2026-12-08
+# AI Educational Video Generator – Tech Stack
 
-This file is the WITH WHAT: tools, libraries, services, versions, licenses,
-and alternatives. PROCEDURE.txt is the WHAT + HOW.
+| Layer | Technology | Purpose |
+|---|---|---|
+| AI Orchestration | Google ADK | Agent workflow and tool calling |
+| LLM | Google Gemini | Explanation and scene generation |
+| Structured Output | Pydantic + JSON | Standardized scene descriptions |
+| Backend | Python + FastAPI | API and ADK integration |
+| Rendering Orchestration | Node.js | Video rendering management |
+| Video Framework | Remotion | Programmatic video generation |
+| Visual Components | React + TypeScript | Reusable scenes and animations |
+| 2D Graphics | SVG + CSS | Diagrams, shapes and animations |
+| 3D Graphics | Three.js / React Three Fiber | Optional 3D visualizations |
+| Voice Generation | TTS Provider | Convert narration into speech |
+| Audio/Video Encoding | FFmpeg | Video and audio encoding |
+| Component Retrieval | Metadata + Embeddings | Find reusable visual components |
+| Asset Storage | AWS S3 | Store audio, video and visual assets |
 
---------------------------------------------------------------------------------
-1. RECOMMENDED STACK AT A GLANCE
---------------------------------------------------------------------------------
-Layer                | Choice                                   | Why
----------------------|------------------------------------------|----------------------
-API / orchestrator   | Python + FastAPI                          | You already use Python; async, typed, fast
-Schema validation    | Pydantic (Python) + Zod (TS)              | Validate LLM JSON on both sides
-LLM                  | Any strong model w/ JSON/tool mode        | Structured scenes, not prose
-TTS                  | Pick one (OpenAI / ElevenLabs / Azure /   | Per-scene audio + timestamps
-                     | Cartesia / local Kokoro)                  |
-Duration probe       | ffprobe (ffmpeg)                          | Exact audio length -> frame count
-Video rendering      | Remotion (@remotion/renderer) + Node 18+  | Code-to-video, templated, data-driven
-Background jobs      | Redis + Celery (or RQ / Arq)              | Renders are slow; must be async
-Database             | Postgres                                  | Jobs, manifests, cache metadata, users
-Object storage       | S3 or Cloudflare R2                       | Store audio + video chunks
-CDN / delivery       | CloudFront / R2 + signed URLs             | Fast, private chunk delivery
-Frontend            | React / Next.js                           | SSE/WebSocket progress + <video> playback
-Auth (if needed)     | Clerk / Auth.js / own JWT                 | Later
-Python project mgmt  | uv (already hinted by .python-version)    | Fast, modern
+## Development Sequence
 
---------------------------------------------------------------------------------
-2. DETAIL PER LAYER (with alternatives and notes)
---------------------------------------------------------------------------------
+Phase 1: Create a simple Remotion project with three manually created scenes.
 
-### 2.1 API / Orchestrator — Python + FastAPI
-- Recommended: FastAPI (async, Pydantic-native, great OpenAPI docs).
-- Alternatives: Flask (simpler, sync), Litestar, Django REST (heavier).
-- Runs on a normal app server (uvicorn/gunicorn). Does NOT render video.
-- Responsibilities: routes, auth, LLM calls, TTS calls, DB, queue, cache,
-  progress streaming (SSE).
+Phase 2: Build a JSON-to-React scene translator.
 
-### 2.2 LLM — structured output
-- Need: JSON mode / tool calling / function calling so output matches schema.
-- Options (pick by cost/quality/latency):
-    * OpenAI (GPT family) — reliable JSON mode + tool calling.
-    * Anthropic Claude — strong reasoning, tool use.
-    * Google Gemini — cheap/fast tiers, JSON schema support.
-    * Open-weight (Llama/Qwen/Mistral via vLLM/Ollama) — self-host, cheaper at
-      scale, more ops work.
-- Always: temperature low-ish for factual content; validate + retry + fallback.
-- Keep a prompt that says "answer only from provided context" for RAG mode.
+Phase 3: Create a master composition that combines multiple scenes.
 
-### 2.3 Schema validation
-- Python side: Pydantic v2 models for the scene JSON.
-- TypeScript side: Zod (Remotion docs commonly pair with Zod) to validate
-  inputProps before render.
-- Enums for visual.type so the renderer never gets an unknown type.
+Phase 4: Integrate audio and synchronization.
 
-### 2.4 TTS (text-to-speech)
-- Need: per-scene audio, accurate duration, ideally word/character timestamps
-  for captions.
-- Options:
-    * OpenAI TTS — simple, cheap, decent quality; easy integration.
-    * ElevenLabs — best quality/voices; provides timestamps; pricier.
-    * Azure Speech — enterprise, timestamps, many voices/languages.
-    * Google Cloud TTS — broad voice set, SSML support.
-    * Cartesia — low latency, good quality.
-    * Local/self-host: Kokoro (fast, free, surprisingly good), Piper (very fast,
-      lightweight), Coqui (deprecated-ish).
-- Recommendation: start with OpenAI TTS (or Azure) for speed of integration;
-  move to ElevenLabs/Kokoro as quality/cost dictates.
-- Duration: ALWAYS measure with ffprobe; don't trust the API's estimate.
+Phase 5: Connect Google ADK to automatically generate JSON scene plans.
 
-### 2.5 Duration probing — ffmpeg / ffprobe
-- `ffprobe -v error -show_entries format=duration -of csv=p=0 file.mp3`
-- Required on every host that measures or muxes audio.
-- Remotion bundles/muxes audio itself during render, but you still need ffprobe
-  to compute durationInFrames.
+Phase 6: Integrate TTS.
 
-### 2.6 Video rendering — Remotion
-- Packages: `remotion`, `react`, `react-dom`, `@remotion/cli`,
-  `@remotion/renderer` (for headless programmatic rendering).
-- Runtime: Node.js 18+ (Node 22 fine).
-- Programmatic API (confirmed from current docs):
-    import {selectComposition, renderMedia} from '@remotion/renderer';
-    const composition = await selectComposition({serveUrl, id, inputProps});
-    await renderMedia({composition, serveUrl, codec:'h264',
-                       outputLocation, inputProps, concurrency:'50%'});
-- Dynamic duration: `<Composition calculateMetadata={...} />` to set
-  durationInFrames from audio duration.
-- Build once: `npx remotion bundle` -> reuse serveUrl. Do NOT re-bundle per job.
-- Distributed rendering (later): Remotion Lambda (`@remotion/lambda`) or
-  `renderMedia` `frameRange` + `combineChunks()` for splitting one composition.
-- Headless Chrome: Remotion downloads Chrome Headless Shell; on Linux install
-  the usual system libs (libnss3, libatk, libgbm, etc.).
-- LICENSE: Remotion is free for individuals and companies with <= 3 people;
-  needs a paid company license at 4+ employees. Verify current terms.
+Phase 7: Build a reusable component library and caching system.
 
-### 2.7 Background jobs — queue
-- Recommended: Redis + Celery (mature, Python).
-- Alternatives: RQ (simpler), Arq (async-native), Dramatiq; or a managed queue
-  (SQS + worker) / Temporal (durable workflows) for scale.
-- Why: rendering can't block a request. Jobs must be retryable and observable.
+Phase 8: Optimize rendering speed, storage and performance.
 
-### 2.8 Database — Postgres
-- Store: jobs, status, scene manifests, chunk URLs, cache keys, citations, users.
-- ORM: SQLAlchemy 2.x / SQLModel; migrations with Alembic.
-- Alternatives: SQLite for local prototype; it's fine to start small.
+## Initial Recommended Stack
 
-### 2.9 Object storage + delivery
-- S3 (AWS) or Cloudflare R2 (no egress fees — attractive for video delivery).
-- Store audio + video chunks per job folder: jobs/<job_id>/s1.mp3, s1.mp4...
-- Serve via signed URLs; keep the bucket private.
-- CDN: CloudFront / R2 custom domain / Bunny. Video chunks benefit from CDN.
+- Google ADK
+- Google Gemini
+- Python + FastAPI
+- Node.js
+- Remotion
+- React + TypeScript
+- SVG + CSS
+- TTS Provider
+- FFmpeg
+- AWS S3
 
-### 2.10 Frontend
-- React or Next.js.
-- Progress: Server-Sent Events (SSE) is simplest for one-way job progress;
-  WebSocket if you need bidirectional. FastAPI can stream SSE easily.
-- Playback: sequential <video> elements (MVP) or Media Source Extensions (MSE)
-  for gapless; later HLS (ffmpeg transcode + hls.js) for best UX.
-- Show: title, captions, per-chunk spinner, download button.
-
-### 2.11 RAG / grounding (quality layer)
-- Vector store options: pgvector (keep it in Postgres — simplest), Qdrant,
-  Weaviate, Pinecone (managed), Chroma (local).
-- Embeddings: OpenAI embeddings, Cohere, or open models (bge/e5 via
-  sentence-transformers).
-- Ingest: chunk textbooks/curriculum -> embed -> store. On query: top-k retrieve
-  -> feed into LLM prompt -> ask for citations -> store in scene JSON.
-- Strongly recommended for education to reduce hallucinated facts.
-
-### 2.12 Captions / alignment (polish)
-- Easiest: render scene narration text as on-screen captions (already available).
-- Accurate timing: TTS word/char timestamps (ElevenLabs, Azure, OpenAI) OR
-  forced alignment with Whisper (whisper.cpp / faster-whisper).
-
-### 2.13 Observability / ops
-- Logs + metrics: structlog/loguru + Prometheus + Grafana (or hosted).
-- Tracing: OpenTelemetry.
-- Error tracking: Sentry.
-- Track per-stage latency: LLM, TTS, render, upload. Queue depth + worker CPU.
-- Secrets: env vars + a secret manager (AWS Secrets Manager / Doppler / 1Password
-  CLI). Never commit keys.
-
---------------------------------------------------------------------------------
-3. EXACT PACKAGE LISTS
---------------------------------------------------------------------------------
-
-Python (pyproject / uv):
-  fastapi uvicorn[standard] pydantic>=2 httpx
-  redis celery[redis]            # or arq / rq
-  sqlalchemy alembic psycopg[binary]
-  boto3                          # S3/R2
-  pydantic-settings              # config
-  python-multipart sse-starlette # SSE, uploads
-  (optional RAG) pgvector openai tiktoken sentence-transformers
-  (optional) tenacity            # retries
-
-Node render project (package.json):
-  remotion react react-dom @remotion/cli @remotion/renderer
-  zod
-  # optional: @remotion/lambda for distributed rendering later
-  Node >= 18 (Node 22 recommended)
-
-System:
-  ffmpeg (includes ffprobe)
-  headless Chrome system libs (Linux render hosts)
-
---------------------------------------------------------------------------------
-4. ALTERNATE PATH: ALL-TYPESCRIPT (if you'd rather one language)
---------------------------------------------------------------------------------
-If you prefer a single language, do the whole system in TypeScript:
-  - Next.js (API routes) or Fastify/Express for the orchestrator
-  - BullMQ + Redis for jobs (TS-native)
-  - Prisma + Postgres
-  - @remotion/renderer directly in a worker process
-  - AWS SDK for S3, SSE via Next.js route handlers
-Trade-off: leaves your current Python setup behind, but removes the Python<->Node
-boundary. Choose based on your team's strength. Given this repo is Python,
-the recommended path (Python orchestrator + Node render worker) is the safest.
-
---------------------------------------------------------------------------------
-5. ALTERNATIVES TO REMOTION FOR VIDEO (and why Remotion wins here)
---------------------------------------------------------------------------------
-- Remotion (React/TS)  -> BEST FIT for templated, data-driven explainer videos.
-                          Deterministic, componentized, programmable, good docs.
-- Manim (Python)       -> Great for math/technical animation, but slow renders
-                          and steep learning curve; less "slide-like".
-- MoviePy (Python)     -> Simple compositing, but slow and awkward for complex
-                          layouts; fine for very basic video.
-- FFmpeg filters       -> Fast, but brittle/unmaintainable for rich layouts.
-- Generative video AI  -> Too uncontrollable/inaccurate for education.
-Verdict: Remotion for controlled, accurate, templated explainers.
-
---------------------------------------------------------------------------------
-6. STACK DECISION CHECKLIST (TICK BEFORE BUILDING)
---------------------------------------------------------------------------------
-[ ] Language split chosen: Python orchestrator + Node renderer (recommended)
-[ ] LLM chosen with reliable JSON/tool mode
-[ ] TTS chosen + confirmed it can return/produce timestamps (or plan Whisper)
-[ ] Remotion license reviewed for your team size
-[ ] Redis + Postgres provisioned
-[ ] S3/R2 bucket + signed URL strategy chosen
-[ ] ffmpeg/ffprobe + Chrome libs on render hosts
-[ ] RAG decision: yes/no, and vector store choice
-[ ] Caching key strategy designed
-[ ] Secrets manager + rate limiting planned
-
-================================================================================
-END OF TECH STACK. See PROCEDURE.txt for the implementation plan, pipeline,
-data schema, code shapes, MVP order, and gotchas.
-================================================================================
+Start with the basic pipeline before introducing advanced caching, 3D graphics or multi-agent orchestration.
