@@ -2,9 +2,9 @@
 
 Ask a question, get an animated explainer video with voice over.
 
-Current status: **API + frontend skeleton**. A question produces a validated
-storyboard (scene script). TTS, rendering, and video playback are not wired up
-yet.
+Current status: **ADK research + scene planning**. A question is researched by
+a Google ADK agent and turned into a Pydantic-validated scene plan by a second
+ADK planner agent. TTS, rendering, and video playback are not wired up yet.
 
 See `PROCEDURE.txt` for the full pipeline plan and `TECH_STACK.txt` for tools.
 
@@ -54,14 +54,17 @@ app/
   config.py    Settings (fps, resolution)
   models.py    Scene / Lesson / Job schema
   store.py     In-memory job store + SSE pub/sub
-  pipeline.py  question -> storyboard (stub; LLM goes here)
+  pipeline.py  question -> research -> scene plan
   routes.py    API routes
+  ai/
+    researcher.py  ADK agent: explanation + narration
+    planner.py     ADK agent: structured lesson JSON
+    tools.py       researcher reference tools
 static/        Frontend (ask form, progress, storyboard)
 ```
 
 ## Next steps
 
-1. Replace the stub in `app/pipeline.py` with a real LLM call (structured JSON).
-2. Add per-scene TTS and measure duration with ffprobe.
-3. Build the Remotion `Lesson` composition and render chunks.
-4. Stream finished clips to the frontend.
+1. Add per-scene TTS and measure duration with ffprobe.
+2. Build the Remotion `Lesson` composition and render chunks.
+3. Stream finished clips to the frontend.
