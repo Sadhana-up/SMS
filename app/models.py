@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -10,16 +11,29 @@ class VisualType(str, Enum):
     equation = "equation"
 
 
+class VisualComponent(str, Enum):
+    title = "TitleScene"
+    bullets = "BulletListScene"
+    diagram = "DiagramScene"
+    equation = "EquationScene"
+
+
 class Visual(BaseModel):
     type: VisualType
+    component: VisualComponent
+    instructions: str = ""
     elements: list[str] = Field(default_factory=list)
     bullets: list[str] = Field(default_factory=list)
+    props: dict[str, Any] = Field(default_factory=dict)
+    cache_key: str | None = None
 
 
 class Scene(BaseModel):
     id: str
     heading: str
+    description: str = ""
     narration: str
+    keywords: list[str] = Field(default_factory=list)
     visual: Visual
     duration_sec: float | None = Field(
         default=None,
@@ -40,7 +54,12 @@ class Scene(BaseModel):
 
 
 class Lesson(BaseModel):
+    schema_version: str = "1.0"
+    question: str | None = None
     title: str
+    subject: str = "General"
+    summary: str = ""
+    language: str = "en"
     fps: int = 30
     width: int = 1920
     height: int = 1080
