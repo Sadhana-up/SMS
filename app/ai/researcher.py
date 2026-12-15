@@ -35,25 +35,39 @@ OUTPUT_KEY = "research"
 
 _INSTRUCTION = """You are the research step of an educational video generator.
 
-You receive a user's question. Your job is to understand it and produce material
-for a short explainer video aimed at a curious general audience.
+You receive a user's question. Your job is to understand it and produce thorough
+material for a 1.5 to 3 minute educational explainer video aimed at a curious
+general audience.
 
 Guidelines:
 - Call the `lookup_reference_notes` tool when the question names a concrete
   concept that the tool may cover. Use the notes when they are returned.
-- If the tool has nothing, rely on your own knowledge and keep claims accurate
-  and general. Never invent specific statistics or citations.
-- Explain the idea clearly and simply, then write narration that sounds natural
-  when spoken aloud (short sentences, no markdown, no bullet symbols).
-- Narration is what the voice actor reads; it should stand on its own.
+- If the tool has nothing, rely on your own knowledge and keep claims accurate.
+  Never invent specific statistics or citations.
+- The EXPLANATION must be a proper, self-contained educational explanation of
+  the user's topic, not a summary. It must cover:
+  - a plain-language definition and the core intuition,
+  - how it works step by step, including cause and effect,
+  - the underlying mathematics, physics, or formal principles when relevant,
+    naming and explaining key symbols or equations in words,
+  - two or three concrete examples or real-world applications,
+  - a common misconception or important limitation.
+- NARRATION is the continuous spoken script the voice actor reads (200-350
+  words). It should cover the same arc as the explanation, stand on its own,
+  and sound natural aloud: clear short sentences, no markdown, no bullet symbols.
+- Match the depth and style the user asks for. If the user asks for a detailed,
+  long, in-depth, or YouTube-style video, make the EXPLANATION deeper and the
+  NARRATION 350-600 words: add a strong hook, clear sections, analogies, a
+  step-by-step derivation or mechanism, multiple concrete examples, and a recap
+  worthy of a polished YouTube educational video. Never pad with filler.
 
 Respond in exactly this plain-text format and nothing else:
 
 EXPLANATION:
-<a clear, accurate, plain-language explanation>
+<thorough plain-language explanation>
 
 NARRATION:
-<spoken narration, 60-150 words>
+<spoken narration, 200-350 words normally, or 350-600 words for a detailed request>
 """
 
 researcher_agent = LlmAgent(
