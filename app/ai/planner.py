@@ -7,6 +7,7 @@ translator and Remotion renderer can consume.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import uuid
@@ -20,7 +21,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.ai.researcher import _require_api_key
 from app.config import settings
-from app.models import Lesson, Scene, Visual, VisualType
+from app.models import Lesson, Scene, Visual, VisualComponent, VisualType
 
 load_dotenv()
 
@@ -39,6 +40,13 @@ class LessonPlanVisual(BaseModel):
     type: VisualType = Field(
         description="One of: title, bullets, diagram, equation.",
     )
+    instructions: str = Field(
+        description=(
+            "Concrete visual instructions for the renderer: layout, emphasis, "
+            "and simple animation (for example how nodes connect or what to "
+            "highlight). One or two short sentences."
+        ),
+    )
     elements: list[str] = Field(
         default_factory=list,
         description=(
@@ -55,11 +63,23 @@ class LessonPlanVisual(BaseModel):
 class LessonPlanScene(BaseModel):
     id: str = Field(description='Sequential scene id starting at "s1".')
     heading: str = Field(description="Short scene heading, 2-6 words.")
+    description: str = Field(
+        description=(
+            "One or two sentence scene description explaining what this scene "
+            "covers and shows."
+        ),
+    )
     narration: str = Field(
         description=(
             "Proper spoken explanation of this scene's idea (35-80 words normally, "
             "60-120 words for a detailed video request): define, explain how and "
             "why, and give a takeaway or example. Plain text, no markdown."
+        ),
+    )
+    keywords: list[str] = Field(
+        description=(
+            "Two to five lowercase topic keywords for component retrieval and "
+            "tagging, e.g. ['gravity', 'force', 'mass']."
         ),
     )
     visual: LessonPlanVisual
@@ -73,12 +93,66 @@ class LessonPlanScene(BaseModel):
 
 class LessonPlan(BaseModel):
     title: str = Field(description="Short descriptive lesson title.")
+    subject: str = Field(
+        description="Subject area, such as Physics, Mathematics, Biology, or Computer Science."
+    )
+    summary: str = Field(
+        description="One or two sentence overview of what the lesson explains.",
+    )
+    language: str = Field(description="Language code for the narration, e.g. 'en'.")
     scenes: list[LessonPlanScene] = Field(
         description=(
             "Ordered list of 5 to 8 scenes normally, or 8 to 12 scenes for a "
             "detailed YouTube-style video request."
         ),
     )
+
+
+_COMPONENT_BY_TYPE = {
+    VisualType.title: VisualComponent.title,
+    VisualType.bullets: VisualComponent.bullets,
+    VisualType.diagram: VisualComponent.diagram,
+    VisualType.equation: VisualComponent.equation,
+}
+
+
+def _build_visual_props(
+    visual_type: VisualType,
+    elements: list[str],
+    bullets: list[str],
+) -> dict[str, object]:
+    if visual_type is VisualType.bullets:
+        return {"items": bullets}
+    if visual_type is VisualType.diagram:
+        return {"nodes": elements, "flow": "left_to_right"}
+    if visual_type is VisualType.equation:
+        return {"expressions": elements}
+    return {
+        "headline": elements[0] if elements else "",
+        "subheadline": " ".join(elements[1:]),
+    }
+
+
+def _cache_key(
+    visual_type: VisualType,
+    instructions: str,
+    elements: list[str],
+    bullets: list[str],
+    props: dict[str, object],
+) -> str:
+    payload = json.dumps(
+        {
+            "type": visual_type.value,
+            "instructions": instructions,
+            "elements": elements,
+            "bullets": bullets,
+            "props": props,
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    )
+    digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+    return f"vis_{digest}"
 
 
 _INSTRUCTION = """You are the scene-planning step of an educational video generator.
@@ -110,9 +184,15 @@ Required teaching arc (cover every beat; use more scenes when detailed):
 Requirements:
 - Produce 5 to 8 scenes normally, or 8 to 12 scenes for a detailed request,
   covering the arc without repeating the same point.
-- Set title to a short, descriptive lesson title.
+- Set title to a short, descriptive lesson title, a subject area, a concise
+  summary, and the language code.
 - Use sequential scene ids "s1", "s2", ... in order.
 - Keep heading short (2-6 words).
+- Write a one or two sentence description for every scene explaining what it
+  teaches and shows.
+- Give every scene two to five lowercase keywords for retrieval and tagging.
+- Write concrete visual instructions for every scene: layout, emphasis, and a
+  simple animation idea that fits its visual type and content.
 - Narration must sound natural when spoken aloud: 35-80 words per scene normally
   (60-120 words per scene for a detailed request), plain text, short sentences,
   no markdown, no bullet symbols, no stage directions. Base each scene on the
@@ -181,32 +261,66 @@ def _strip_code_fence(text: str) -> str:
 def _normalize_plan(plan: LessonPlan) -> Lesson:
     scenes = []
     for index, item in enumerate(plan.scenes):
+        visual_type = item.visual.type
+        instructions = item.visual.instructions.strip()
         elements = [value.strip() for value in item.visual.elements if value.strip()]
         bullets = [value.strip() for value in item.visual.bullets if value.strip()]
-        if item.visual.type is VisualType.bullets:
+        if visual_type is VisualType.bullets:
             elements = []
         else:
             bullets = []
+        keywords = list(
+            dict.fromkeys(
+                keyword.strip().lower()
+                for keyword in item.keywords
+                if keyword.strip()
+            )
+        )
+        props = _build_visual_props(visual_type, elements, bullets)
         scenes.append(
             Scene(
                 id=f"s{index + 1}",
                 heading=item.heading.strip(),
+                description=item.description.strip(),
                 narration=item.narration.strip(),
+                keywords=keywords,
                 visual=Visual(
-                    type=item.visual.type,
+                    type=visual_type,
+                    component=_COMPONENT_BY_TYPE[visual_type],
+                    instructions=instructions,
                     elements=elements,
                     bullets=bullets,
+                    props=props,
+                    cache_key=_cache_key(
+                        visual_type,
+                        instructions,
+                        elements,
+                        bullets,
+                        props,
+                    ),
                 ),
                 duration_sec=item.duration_sec,
             )
         )
-    return Lesson(title=plan.title.strip(), scenes=scenes)
+    return Lesson(
+        title=plan.title.strip(),
+        subject=plan.subject.strip(),
+        summary=plan.summary.strip(),
+        language=plan.language.strip(),
+        scenes=scenes,
+    )
 
 
 def _validate_plan(lesson: Lesson) -> list[str]:
     errors: list[str] = []
     if not lesson.title:
         errors.append("Lesson title must not be empty.")
+    if not lesson.subject:
+        errors.append("Lesson subject must not be empty.")
+    if not lesson.summary:
+        errors.append("Lesson summary must not be empty.")
+    if not lesson.language:
+        errors.append("Lesson language must not be empty.")
     if not 5 <= len(lesson.scenes) <= 12:
         errors.append("Lesson must contain 5 to 12 scenes.")
 
@@ -214,6 +328,10 @@ def _validate_plan(lesson: Lesson) -> list[str]:
         label = f"Scene {index + 1}"
         if not scene.heading:
             errors.append(f"{label} has an empty heading.")
+        if not scene.description:
+            errors.append(f"{label} has an empty description.")
+        if not 2 <= len(scene.keywords) <= 5:
+            errors.append(f"{label} must have 2 to 5 keywords.")
         words = len(scene.narration.split())
         if not 35 <= words <= 160:
             errors.append(f"{label} narration must be 35 to 160 words (got {words}).")
@@ -221,6 +339,8 @@ def _validate_plan(lesson: Lesson) -> list[str]:
             errors.append(f"{label} duration_sec must be between 5 and 60 seconds.")
 
         visual = scene.visual
+        if len(visual.instructions.split()) < 3:
+            errors.append(f"{label} needs clear visual instructions.")
         if visual.type is VisualType.bullets:
             if not 2 <= len(visual.bullets) <= 6:
                 errors.append(f"{label} must have 2 to 6 bullet points.")
@@ -348,7 +468,8 @@ async def run_plan(question: str, research: str) -> Lesson:
         lesson = _normalize_plan(plan)
         errors = _validate_plan(lesson)
         if not errors:
-            return apply_timing(lesson)
+            timed = apply_timing(lesson)
+            return timed.model_copy(update={"question": question.strip()})
 
     raise RuntimeError(
         "The planner could not produce a valid scene plan: " + "; ".join(errors)
