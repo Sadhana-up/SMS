@@ -1,6 +1,17 @@
+from pathlib import Path
+
 from app.ai import run_plan, run_research
-from app.models import JobStatus
+from app.models import JobStatus, Lesson
 from app.store import store
+
+LESSONS_DIR = Path(__file__).resolve().parent.parent / "output" / "lessons"
+
+
+def save_lesson_json(job_id: str, lesson: Lesson) -> Path:
+    LESSONS_DIR.mkdir(parents=True, exist_ok=True)
+    path = LESSONS_DIR / f"{job_id}.json"
+    path.write_text(lesson.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 async def run_pipeline(job_id: str, question: str) -> None:
@@ -27,12 +38,14 @@ async def run_pipeline(job_id: str, question: str) -> None:
         )
 
         lesson = await run_plan(question, research)
+        lesson_file = save_lesson_json(job_id, lesson)
 
         store.update(
             job_id,
             progress=100,
             message="Storyboard ready.",
             lesson=lesson,
+            lesson_file=str(lesson_file),
             status=JobStatus.storyboard_ready,
         )
     except Exception as exc:  # noqa: BLE001
