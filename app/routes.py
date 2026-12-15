@@ -73,4 +73,8 @@ async def get_manifest(job_id: str) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="Job not found")
     if job.lesson is None:
         raise HTTPException(status_code=409, detail="Storyboard not ready yet")
-    return {"job_id": job.id, "lesson": job.lesson.model_dump()}
+    return {
+        "job_id": job.id,
+        "lesson": job.lesson.model_dump(),
+        "file": job.lesson_file,
+    }
