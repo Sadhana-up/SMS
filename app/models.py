@@ -21,8 +21,21 @@ class Scene(BaseModel):
     heading: str
     narration: str
     visual: Visual
+    duration_sec: float | None = Field(
+        default=None,
+        description="Estimated spoken duration of this scene's narration in seconds.",
+    )
+    start_sec: float | None = Field(
+        default=None,
+        description="Scene start time on the lesson timeline in seconds.",
+    )
+    end_sec: float | None = Field(
+        default=None,
+        description="Scene end time on the lesson timeline in seconds.",
+    )
     audio_url: str | None = None
     audio_duration_sec: float | None = None
+    start_frame: int | None = None
     duration_in_frames: int | None = None
 
 
@@ -31,6 +44,7 @@ class Lesson(BaseModel):
     fps: int = 30
     width: int = 1920
     height: int = 1080
+    total_duration_sec: float | None = None
     scenes: list[Scene] = Field(default_factory=list)
 
 
@@ -54,4 +68,5 @@ class Job(BaseModel):
     message: str = ""
     research: str | None = None
     lesson: Lesson | None = None
+    lesson_file: str | None = None
     error: str | None = None
