@@ -1,9 +1,11 @@
 import asyncio
 import uuid
+from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sse_starlette.sse import EventSourceResponse
 
+from app.auth import get_current_user
 from app.models import AskRequest, Job
 from app.pipeline import run_pipeline
 from app.store import store
@@ -13,14 +15,27 @@ router = APIRouter(prefix="/api")
 _background_tasks: set[asyncio.Task[None]] = set()
 
 
+def _owned_job(job_id: str, user: dict[str, Any]) -> Job:
+    job = store.get(job_id)
+    if job is None or job.user_id != user["id"]:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+
 @router.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
 @router.post("/ask", status_code=202)
-async def ask(payload: AskRequest) -> Job:
-    job = Job(id=uuid.uuid4().hex, question=payload.question.strip())
+async def ask(
+    payload: AskRequest, user: dict[str, Any] = Depends(get_current_user)
+) -> Job:
+    job = Job(
+        id=uuid.uuid4().hex,
+        question=payload.question.strip(),
+        user_id=user["id"],
+    )
     store.create(job)
 
     task = asyncio.create_task(run_pipeline(job.id, job.question))
@@ -31,17 +46,19 @@ async def ask(payload: AskRequest) -> Job:
 
 
 @router.get("/jobs/{job_id}")
-async def get_job(job_id: str) -> Job:
-    job = store.get(job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="Job not found")
-    return job
+async def get_job(
+    job_id: str, user: dict[str, Any] = Depends(get_current_user)
+) -> Job:
+    return _owned_job(job_id, user)
 
 
 @router.get("/jobs/{job_id}/events")
-async def job_events(job_id: str, request: Request) -> EventSourceResponse:
-    if store.get(job_id) is None:
-        raise HTTPException(status_code=404, detail="Job not found")
+async def job_events(
+    job_id: str,
+    request: Request,
+    user: dict[str, Any] = Depends(get_current_user),
+) -> EventSourceResponse:
+    _owned_job(job_id, user)
 
     queue = store.subscribe(job_id)
 
@@ -67,10 +84,10 @@ async def job_events(job_id: str, request: Request) -> EventSourceResponse:
 
 
 @router.get("/jobs/{job_id}/manifest")
-async def get_manifest(job_id: str) -> dict[str, object]:
-    job = store.get(job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="Job not found")
+async def get_manifest(
+    job_id: str, user: dict[str, Any] = Depends(get_current_user)
+) -> dict[str, object]:
+    job = _owned_job(job_id, user)
     if job.lesson is None:
         raise HTTPException(status_code=409, detail="Storyboard not ready yet")
     return {
