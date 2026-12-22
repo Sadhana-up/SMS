@@ -13,6 +13,10 @@ class Settings(BaseSettings):
 
     auth_db_path: str = "data/auth.db"
     session_ttl_seconds: int = 60 * 60 * 24 * 7
+    session_short_ttl_seconds: int = 60 * 60 * 12
+    session_update_age_seconds: int = 60 * 60 * 24
+    email_verify_ttl_seconds: int = 60 * 60 * 24
+    password_reset_ttl_seconds: int = 60 * 60
     base_url: str = "http://127.0.0.1:8000"
     google_client_id: str = Field(
         default="",
@@ -20,7 +24,17 @@ class Settings(BaseSettings):
     )
     google_client_secret: str = Field(
         default="",
-        validation_alias=AliasChoices("GOOGLE_CLIENT_SECRET", "CRX_GOOGLE_CLIENT_SECRET"),
+        validation_alias=AliasChoices(
+            "GOOGLE_CLIENT_SECRET", "CRX_GOOGLE_CLIENT_SECRET"
+        ),
+    )
+    resend_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("RESEND_API_KEY", "CRX_RESEND_API_KEY"),
+    )
+    email_from: str = Field(
+        default="CRX Explainer <noreply@example.com>",
+        validation_alias=AliasChoices("EMAIL_FROM", "CRX_EMAIL_FROM"),
     )
 
 
