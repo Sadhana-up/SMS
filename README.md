@@ -31,24 +31,41 @@ Then open http://127.0.0.1:8000
 ## Auth
 
 Users sign in with email + password or Google OAuth. Sessions are stored in
-SQLite (`data/auth.db`) and the browser gets an HttpOnly `crx_session` cookie
-valid for 7 days. The question and job endpoints require a session.
+SQLite (`data/auth.db`) and the browser gets an HttpOnly `crx_session` cookie.
+"Remember me" sessions last 7 days; otherwise the session cookie lasts 12 hours
+and is refreshed daily while active. The question and job endpoints require a
+session.
+
+Email verification and password-reset links are sent with Resend when
+`RESEND_API_KEY` is configured; otherwise links are logged to the server log
+for local development. Password resets revoke all sessions, changing a
+password revokes other sessions, and account changes are recorded in the
+`auth_audit` table.
 
 To enable Google sign-in, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in
 `.env` and add `http://127.0.0.1:8000/api/auth/google/callback` as an
 authorized redirect URI. If `CRX_BASE_URL` changes, update the redirect URI to
-use that host.
+use that host. Signed-in users can connect Google from Account settings; the
+Google email must match their account email.
 
 ## API
 
 | Method | Path                      | Description                                   |
 | ------ | ------------------------- | --------------------------------------------- |
 | GET    | `/api/health`             | Health check                                  |
-| POST   | `/api/auth/sign-up`       | `{"name","email","password"}`, creates session |
-| POST   | `/api/auth/sign-in`       | `{"email","password"}`, creates session        |
+| POST   | `/api/auth/sign-up`       | `{"name","email","password","remember"}`, creates session |
+| POST   | `/api/auth/sign-in`       | `{"email","password","remember"}`, creates session |
 | POST   | `/api/auth/sign-out`      | Ends session and clears cookie                |
-| GET    | `/api/auth/me`            | Current user                                  |
-| GET    | `/api/auth/google`        | Starts Google OAuth flow                      |
+| POST   | `/api/auth/sign-out-all`  | Ends all sessions for the user                |
+| GET    | `/api/auth/me`            | Current user + linked providers               |
+| PATCH  | `/api/auth/me`            | Update name/email (re-verifies new email)     |
+| POST   | `/api/auth/change-password` | Change or set password                      |
+| POST   | `/api/auth/delete-account` | Delete account (password confirmation)       |
+| POST   | `/api/auth/forgot-password` | Send password-reset link                    |
+| POST   | `/api/auth/reset-password` | Reset password from token                    |
+| POST   | `/api/auth/resend-verification` | Resend verification link                |
+| GET    | `/api/auth/verify-email`  | Verify email from link                        |
+| GET    | `/api/auth/google`        | Starts Google OAuth flow (`?link=1` links)    |
 | GET    | `/api/auth/google/callback` | Google OAuth callback                       |
 | POST   | `/api/ask`                | Accepts `{"question": "..."}`, returns job id |
 | GET    | `/api/jobs/{id}`          | Current job status + storyboard               |
@@ -72,8 +89,9 @@ curl -b cookies.txt -X POST http://127.0.0.1:8000/api/ask \
 ```
 app/
   main.py      FastAPI app, static mount, entrypoint
-  config.py    Settings (fps, resolution, auth)
+  config.py    Settings (fps, resolution, auth, email)
   auth.py      Email/password + Google OAuth sessions
+  email.py     Resend email sender with dev console fallback
   models.py    Scene / Lesson / Job schema
   store.py     In-memory job store + SSE pub/sub
   pipeline.py  question -> research -> scene plan
