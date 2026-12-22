@@ -15,7 +15,7 @@
 
     <section id="auth-view" class="auth-view" hidden>
       <div class="auth-card">
-        <div class="auth-tabs" role="tablist" aria-label="Authentication">
+        <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Authentication">
           <button
             id="tab-sign-in"
             class="auth-tab is-active"
@@ -49,14 +49,33 @@
           </label>
           <label class="field" for="signin-password">
             Password
-            <input
-              id="signin-password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Your password"
-              required
-            />
+            <span class="password-wrap">
+              <input
+                id="signin-password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Your password"
+                required
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="signin-password"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
           </label>
+          <div class="auth-row">
+            <label class="checkbox-label">
+              <input id="signin-remember" type="checkbox" checked />
+              Remember me
+            </label>
+            <button id="forgot-link" class="text-btn" type="button">
+              Forgot password?
+            </button>
+          </div>
           <p id="signin-error" class="form-error" role="alert" hidden></p>
           <button id="signin-submit" class="primary-btn" type="submit">Sign in</button>
         </form>
@@ -85,22 +104,110 @@
           <label class="field" for="signup-password">
             Password
             <span class="field-hint">Use at least 8 characters.</span>
-            <input
-              id="signup-password"
-              type="password"
-              autocomplete="new-password"
-              placeholder="Min. 8 characters"
-              minlength="8"
-              required
-            />
+            <span class="password-wrap">
+              <input
+                id="signup-password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Min. 8 characters"
+                minlength="8"
+                required
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="signup-password"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
+          </label>
+          <label class="checkbox-label">
+            <input id="signup-remember" type="checkbox" checked />
+            Remember me
           </label>
           <p id="signup-error" class="form-error" role="alert" hidden></p>
           <button id="signup-submit" class="primary-btn" type="submit">Create account</button>
         </form>
 
-        <div class="auth-divider"><span>or continue with</span></div>
+        <form id="forgot-form" class="auth-form" novalidate hidden>
+          <p class="auth-copy">
+            Enter your email and we'll send you a link to reset your password.
+          </p>
+          <label class="field" for="forgot-email">
+            Email Address
+            <input
+              id="forgot-email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+              required
+            />
+          </label>
+          <p id="forgot-error" class="form-error" role="alert" hidden></p>
+          <p id="forgot-success" class="form-message" role="status" hidden></p>
+          <button id="forgot-submit" class="primary-btn" type="submit">Send reset link</button>
+          <button id="forgot-back" class="text-btn auth-back" type="button">
+            Back to sign in
+          </button>
+        </form>
 
-        <a class="google-btn" href="/api/auth/google">
+        <form id="reset-form" class="auth-form" novalidate hidden>
+          <p class="auth-copy">Choose a new password for your account.</p>
+          <label class="field" for="reset-password">
+            New Password
+            <span class="field-hint">Use at least 8 characters.</span>
+            <span class="password-wrap">
+              <input
+                id="reset-password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Min. 8 characters"
+                minlength="8"
+                required
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="reset-password"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
+          </label>
+          <label class="field" for="reset-confirm">
+            Confirm Password
+            <span class="password-wrap">
+              <input
+                id="reset-confirm"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Confirm your password"
+                minlength="8"
+                required
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="reset-confirm"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
+          </label>
+          <p id="reset-error" class="form-error" role="alert" hidden></p>
+          <button id="reset-submit" class="primary-btn" type="submit">Update password</button>
+          <button id="reset-back" class="text-btn auth-back" type="button">
+            Back to sign in
+          </button>
+        </form>
+
+        <div id="auth-divider" class="auth-divider"><span>or continue with</span></div>
+
+        <a id="google-btn" class="google-btn" href="/api/auth/google">
           <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
@@ -133,8 +240,150 @@
           <strong id="user-name"></strong>
           <span id="user-email" class="user-email"></span>
         </span>
+        <button id="account-btn" class="link-btn" type="button">Account</button>
         <button id="signout-btn" class="link-btn" type="button">Sign out</button>
       </div>
+
+      <p id="app-notice" class="auth-notice app-notice" role="alert" hidden></p>
+
+      <div id="verify-banner" class="verify-banner" hidden>
+        <span>Your email address is not verified yet.</span>
+        <button id="resend-verify-btn" class="text-btn" type="button">
+          Resend verification email
+        </button>
+        <span id="verify-message" class="inline-message" role="status" hidden></span>
+      </div>
+
+      <section id="account-panel" class="account-panel" hidden>
+        <div class="account-head">
+          <h2>Account settings</h2>
+          <button id="account-close" class="text-btn" type="button">Close</button>
+        </div>
+
+        <form id="profile-form" class="account-form" novalidate>
+          <h3>Profile</h3>
+          <label class="field" for="profile-name">
+            Full Name
+            <input id="profile-name" type="text" autocomplete="name" required />
+          </label>
+          <label class="field" for="profile-email">
+            Email Address
+            <input id="profile-email" type="email" autocomplete="email" required />
+          </label>
+          <p id="profile-message" class="form-message" role="status" hidden></p>
+          <button id="profile-submit" class="primary-btn" type="submit">Save profile</button>
+        </form>
+
+        <form id="password-form" class="account-form" novalidate>
+          <h3>Password</h3>
+          <label class="field" for="current-password">
+            Current Password
+            <span class="field-hint">
+              Leave blank if you only use Google sign-in.
+            </span>
+            <span class="password-wrap">
+              <input
+                id="current-password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Current password"
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="current-password"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
+          </label>
+          <label class="field" for="new-password">
+            New Password
+            <span class="field-hint">Use at least 8 characters.</span>
+            <span class="password-wrap">
+              <input
+                id="new-password"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Min. 8 characters"
+                minlength="8"
+                required
+              />
+              <button
+                class="pw-toggle"
+                type="button"
+                data-target="new-password"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </span>
+          </label>
+          <p id="password-message" class="form-message" role="status" hidden></p>
+          <button id="password-submit" class="primary-btn" type="submit">
+            Update password
+          </button>
+        </form>
+
+        <div class="account-form">
+          <h3>Google account</h3>
+          <div id="google-link-section">
+            <p id="google-link-status" class="account-copy"></p>
+            <a id="connect-google" class="google-btn" href="/api/auth/google?link=1">
+              <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335"
+                />
+              </svg>
+              Connect Google account
+            </a>
+          </div>
+        </div>
+
+        <div class="account-form">
+          <h3>Sessions</h3>
+          <button id="signout-all-btn" class="link-btn" type="button">
+            Sign out of all devices
+          </button>
+        </div>
+
+        <form id="delete-form" class="account-form danger-zone" novalidate>
+          <h3>Delete account</h3>
+          <p class="account-copy">This permanently removes your account and sessions.</p>
+          <label class="field" for="delete-password">
+            Password
+            <span class="field-hint">Leave blank if you only use Google sign-in.</span>
+            <input
+              id="delete-password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Your password"
+            />
+          </label>
+          <label class="checkbox-label">
+            <input id="delete-confirm" type="checkbox" />
+            I understand this cannot be undone
+          </label>
+          <p id="delete-message" class="form-error" role="alert" hidden></p>
+          <button id="delete-account-btn" class="danger-btn" type="submit">
+            Delete account
+          </button>
+        </form>
+      </section>
 
       <form id="ask-form" class="ask-form" autocomplete="off">
         <input
