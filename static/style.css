@@ -25,6 +25,61 @@ body {
   padding: 64px 0 96px;
 }
 
+.landing-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 72vh;
+  text-align: center;
+}
+
+.landing-view h1 {
+  font-size: clamp(34px, 6vw, 56px);
+  margin: 0 0 12px;
+  letter-spacing: -0.03em;
+}
+
+.landing-view p {
+  margin: 0;
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.secondary-btn {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.secondary-btn:hover {
+  border-color: rgba(94, 234, 212, 0.4);
+  background: #111b28;
+}
+
 .hero h1 {
   font-size: clamp(28px, 5vw, 44px);
   margin: 0 0 8px;
@@ -270,6 +325,17 @@ body {
   border-radius: 16px;
   padding: 22px;
 }
+
+.auth-home {
+  display: inline-block;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-home:hover { color: var(--text); }
 
 .auth-tabs {
   display: grid;

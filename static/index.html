@@ -8,13 +8,21 @@
 </head>
 <body>
   <main class="shell">
-    <header class="hero">
+    <section id="landing-view" class="landing-view" hidden>
       <h1>Ask. Watch. Understand.</h1>
-      <p>Type a question and we'll turn the answer into an animated explainer storyboard.</p>
-    </header>
+      <p>
+        Type a question and we'll turn the answer into an animated explainer
+        storyboard.
+      </p>
+      <div class="landing-actions">
+        <a class="primary-btn btn-link" href="/signup">Create account</a>
+        <a class="secondary-btn btn-link" href="/login">Sign in</a>
+      </div>
+    </section>
 
     <section id="auth-view" class="auth-view" hidden>
       <div class="auth-card">
+        <a class="auth-home" href="/">&larr; Back to home</a>
         <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Authentication">
           <button
             id="tab-sign-in"
@@ -234,6 +242,14 @@
     </section>
 
     <div id="app-view" hidden>
+      <header class="hero app-hero">
+        <h1>Ask. Watch. Understand.</h1>
+        <p>
+          Type a question and we'll turn the answer into an animated explainer
+          storyboard.
+        </p>
+      </header>
+
       <div class="user-bar">
         <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
         <span class="user-meta">

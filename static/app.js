@@ -12,6 +12,7 @@ const researchEl = document.getElementById("research");
 const researchBody = document.getElementById("research-body");
 const errorEl = document.getElementById("error");
 
+const landingView = document.getElementById("landing-view");
 const authView = document.getElementById("auth-view");
 const appView = document.getElementById("app-view");
 const authTabs = document.getElementById("auth-tabs");
@@ -107,12 +108,20 @@ let activeJobId = null;
 let currentUser = null;
 let resetToken = null;
 
+function showLandingView() {
+  landingView.hidden = false;
+  authView.hidden = true;
+  appView.hidden = true;
+}
+
 function showAuthView() {
+  landingView.hidden = true;
   authView.hidden = false;
   appView.hidden = true;
 }
 
 function showAppView() {
+  landingView.hidden = true;
   authView.hidden = true;
   appView.hidden = false;
 }
@@ -328,40 +337,67 @@ async function loadSession() {
     return;
   }
 
+  let user = null;
   try {
-    const response = await fetch("/api/auth/me");
+    const response = await fetch("/api/auth/me", { cache: "no-store" });
     if (response.ok) {
       const body = await readJson(response);
-      if (body.user) {
-        enterApp(body.user);
-        if (info.notice) {
-          showAppNotice(
-            NOTICE_MESSAGES[info.notice] || "Done.",
-            false,
-          );
-        } else if (info.error) {
-          showAppNotice(
-            AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
-            true,
-          );
-        }
-        return;
-      }
+      user = body.user || null;
     }
   } catch {
-    // Fall through to the auth view.
+    user = null;
   }
 
-  showAuthView();
-  showAuthPanel("sign-in");
-  if (info.notice) {
-    showAuthNotice(NOTICE_MESSAGES[info.notice] || "Done.", true);
-  } else if (info.error) {
+  if (user) {
+    enterApp(user);
+    if (info.notice) {
+      showAppNotice(NOTICE_MESSAGES[info.notice] || "Done.", false);
+    } else if (info.error) {
+      showAppNotice(
+        AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
+        true,
+      );
+    }
+    if (window.location.pathname !== "/") {
+      window.history.replaceState({}, "", "/");
+    }
+    return;
+  }
+
+  resetToken = null;
+  const path = window.location.pathname;
+  if (path === "/login" || path === "/signup") {
+    showAuthView();
+    showAuthPanel(path === "/signup" ? "sign-up" : "sign-in");
+    if (info.notice) {
+      showAuthNotice(NOTICE_MESSAGES[info.notice] || "Done.", true);
+    } else if (info.error) {
+      showAuthNotice(
+        AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
+        false,
+      );
+    }
+    return;
+  }
+
+  if (info.error) {
+    showAuthView();
+    showAuthPanel("sign-in");
     showAuthNotice(
       AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
       false,
     );
+    return;
   }
+
+  if (info.notice) {
+    showAuthView();
+    showAuthPanel("sign-in");
+    showAuthNotice(NOTICE_MESSAGES[info.notice] || "Done.", true);
+    return;
+  }
+
+  showLandingView();
 }
 
 function handleEvent(job) {
@@ -547,6 +583,7 @@ form.addEventListener("submit", async (event) => {
       resetAppState();
       showAuthView();
       showAuthPanel("sign-in");
+      window.history.replaceState({}, "", "/login");
       showAuthNotice("Your session expired. Please sign in again.");
       return;
     }
@@ -583,8 +620,14 @@ document.querySelectorAll(".pw-toggle").forEach((button) => {
   });
 });
 
-tabSignIn.addEventListener("click", () => showAuthPanel("sign-in"));
-tabSignUp.addEventListener("click", () => showAuthPanel("sign-up"));
+tabSignIn.addEventListener("click", () => {
+  window.history.replaceState({}, "", "/login");
+  showAuthPanel("sign-in");
+});
+tabSignUp.addEventListener("click", () => {
+  window.history.replaceState({}, "", "/signup");
+  showAuthPanel("sign-up");
+});
 forgotLink.addEventListener("click", () => showAuthPanel("forgot"));
 forgotBack.addEventListener("click", () => showAuthPanel("sign-in"));
 resetBack.addEventListener("click", () => {
@@ -624,6 +667,7 @@ signInForm.addEventListener("submit", async (event) => {
       return;
     }
     signInForm.reset();
+    window.history.replaceState({}, "", "/");
     enterApp(body.user);
   } catch {
     showFormError(signinError, "Could not reach the server. Please try again.");
@@ -675,6 +719,7 @@ signUpForm.addEventListener("submit", async (event) => {
       return;
     }
     signUpForm.reset();
+    window.history.replaceState({}, "", "/");
     enterApp(body.user);
   } catch {
     showFormError(signupError, "Could not reach the server. Please try again.");
@@ -759,6 +804,7 @@ resetForm.addEventListener("submit", async (event) => {
     }
     resetToken = null;
     resetForm.reset();
+    window.history.replaceState({}, "", "/login");
     showAuthPanel("sign-in");
     showAuthNotice(
       "Password updated. Sign in with your new password.",
@@ -902,11 +948,10 @@ signOutAllBtn.addEventListener("click", async () => {
     // Clear the local view even if the request fails.
   }
   signOutAllBtn.disabled = false;
+  window.history.replaceState({}, "", "/");
   setUser(null);
   resetAppState();
-  showAuthView();
-  showAuthPanel("sign-in");
-  showAuthNotice("Signed out of all devices.", true);
+  showLandingView();
 });
 
 deleteForm.addEventListener("submit", async (event) => {
@@ -936,11 +981,10 @@ deleteForm.addEventListener("submit", async (event) => {
       return;
     }
     deleteForm.reset();
+    window.history.replaceState({}, "", "/");
     setUser(null);
     resetAppState();
-    showAuthView();
-    showAuthPanel("sign-in");
-    showAuthNotice("Your account has been deleted.", true);
+    showLandingView();
   } catch {
     showFormError(deleteMessage, "Could not reach the server. Please try again.");
   } finally {
@@ -957,10 +1001,17 @@ signOutBtn.addEventListener("click", async () => {
     // Clear the local view even if the request fails.
   }
   signOutBtn.disabled = false;
+  window.history.replaceState({}, "", "/");
   setUser(null);
   resetAppState();
-  showAuthView();
-  showAuthPanel("sign-in");
+  showLandingView();
+});
+
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) loadSession();
+});
+window.addEventListener("popstate", () => {
+  loadSession();
 });
 
 loadSession();
