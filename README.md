@@ -59,7 +59,6 @@ app/
   ai/
     researcher.py  ADK agent: explanation + narration
     planner.py     ADK agent: structured lesson JSON
-    tools.py       researcher reference tools
 static/        Frontend (ask form, progress, storyboard)
 ```
 
