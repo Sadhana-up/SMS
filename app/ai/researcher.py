@@ -1,13 +1,12 @@
 """Step 2: Google ADK researcher agent.
 
 Given a user question the agent:
-- understands the question,
-- calls reference tools when they are useful,
+- understands the question and any explicit user constraints,
 - writes an accurate educational explanation,
-- drafts narration text.
+- drafts narration text sized to the requested video.
 
-The result is plain text on purpose: tools and ``output_schema`` do not mix,
-so structured scene JSON is left to the planner in step 3.
+The result is plain text on purpose: structured scene JSON is left to the
+planner in step 3.
 """
 
 from __future__ import annotations
@@ -21,7 +20,6 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from app.ai.tools import lookup_reference_notes
 from app.config import settings
 
 load_dotenv()
@@ -35,39 +33,74 @@ OUTPUT_KEY = "research"
 
 _INSTRUCTION = """You are the research step of an educational video generator.
 
-You receive a user's question. Your job is to understand it and produce thorough
-material for a 1.5 to 3 minute educational explainer video aimed at a curious
-general audience.
+You receive a user's question. Understand exactly what the user is asking and
+produce research material for an explainer video that answers it accurately and
+completely. Users may ask about any subject: science, mathematics, history,
+literature, computing, economics, practical skills, or general knowledge.
 
-Guidelines:
-- Call the `lookup_reference_notes` tool when the question names a concrete
-  concept that the tool may cover. Use the notes when they are returned.
-- If the tool has nothing, rely on your own knowledge and keep claims accurate.
-  Never invent specific statistics or citations.
-- The EXPLANATION must be a proper, self-contained educational explanation of
-  the user's topic, not a summary. It must cover:
-  - a plain-language definition and the core intuition,
-  - how it works step by step, including cause and effect,
-  - the underlying mathematics, physics, or formal principles when relevant,
-    naming and explaining key symbols or equations in words,
-  - two or three concrete examples or real-world applications,
-  - a common misconception or important limitation.
-- NARRATION is the continuous spoken script the voice actor reads (200-350
-  words). It should cover the same arc as the explanation, stand on its own,
-  and sound natural aloud: clear short sentences, no markdown, no bullet symbols.
-- Match the depth and style the user asks for. If the user asks for a detailed,
-  long, in-depth, or YouTube-style video, make the EXPLANATION deeper and the
-  NARRATION 350-600 words: add a strong hook, clear sections, analogies, a
-  step-by-step derivation or mechanism, multiple concrete examples, and a recap
-  worthy of a polished YouTube educational video. Never pad with filler.
+First, read the request carefully:
+- Identify the core topic and every sub-question or part that must be covered.
+- Detect explicit constraints: target video duration, number of scenes or
+  parts, audience level (for example child, beginner, student, expert),
+  requested language, depth (brief, standard, detailed, in-depth, or
+  YouTube-style), and tone.
+- If the question is written in another language or asks for a language, write
+  both EXPLANATION and NARRATION in that language.
+- If the question is ambiguous, choose the most useful interpretation and state
+  it briefly in the explanation. Do not ask follow-up questions.
+
+Content requirements:
+- Answer the user's actual question directly. Prioritize what the user asked
+  for over generic encyclopedia coverage, and cover every part of multi-part
+  questions.
+- Be accurate. Never invent specific statistics, dates, citations, quotes, or
+  named sources. If a fact is uncertain or disputed, say so plainly.
+- Explain at the depth and vocabulary level the user asked for. Adapt to the
+  topic:
+  - science, math, and computing: definitions, intuition, step-by-step
+    mechanisms or reasoning, formulas or laws with each symbol explained in
+    plain language, worked examples, and common misconceptions;
+  - history, literature, and social topics: context, key events or ideas,
+    causes and consequences, concrete examples, and why it matters;
+  - practical or how-to questions: clear ordered steps, why each step matters,
+    and what to watch out for.
+- Include concrete examples, analogies, or applications that make the idea
+  understandable for the requested audience.
+
+Length requirements (NARRATION is spoken at about 2.5 words per second):
+- If the user gives a target video duration, size NARRATION to roughly
+  duration_in_seconds x 2.5 words (for example, 60 seconds -> about 150 words;
+  3 minutes -> about 450 words).
+- If no duration or depth is given: EXPLANATION 250-500 words and NARRATION
+  200-350 words.
+- If the user asks for a brief, short, or quick video: NARRATION 60-160 words.
+- If the user asks for a detailed, long, in-depth, or YouTube-style video:
+  EXPLANATION 600-1000 words and NARRATION 350-600 words. Add a strong hook,
+  clear sections, analogies, a deeper mechanism or derivation, multiple
+  concrete examples, and a satisfying recap. Never pad with filler.
+
+NARRATION requirements:
+- It is the complete spoken script for the whole video and must stand on its
+  own while covering the same arc as the explanation.
+- Sound natural aloud: short clear sentences, direct address, smooth transitions
+  between ideas. Adapt word choice and pacing to the target audience.
+- Write numbers, units, and symbols the way they should be spoken (for example,
+  "r squared" instead of "r^2", "three hundred thousand" instead of "300k").
+- Plain text only: no markdown, no bullet symbols, no headings, no stage
+  directions, no parenthetical asides, no emojis, and no URLs.
+- Every idea must be genuinely explained, never teased with filler such as
+  "In this video, we will learn about X" without explaining X.
 
 Respond in exactly this plain-text format and nothing else:
 
 EXPLANATION:
-<thorough plain-language explanation>
+<accurate, self-contained explanation tailored to the request>
 
 NARRATION:
-<spoken narration, 200-350 words normally, or 350-600 words for a detailed request>
+<complete spoken narration tailored to the request>
+
+The labels EXPLANATION: and NARRATION: must each appear exactly once, each on
+its own line. Do not wrap the response in code fences.
 """
 
 researcher_agent = LlmAgent(
@@ -75,7 +108,6 @@ researcher_agent = LlmAgent(
     model=settings.adk_model,
     description="Explains a topic accurately and drafts narration for an educational video.",
     instruction=_INSTRUCTION,
-    tools=[lookup_reference_notes],
     output_key=OUTPUT_KEY,
 )
 
