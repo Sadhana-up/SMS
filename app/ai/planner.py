@@ -42,21 +42,25 @@ class LessonPlanVisual(BaseModel):
     )
     instructions: str = Field(
         description=(
-            "Concrete visual instructions for the renderer: layout, emphasis, "
-            "and simple animation (for example how nodes connect or what to "
-            "highlight). One or two short sentences."
+            "Renderer-ready visual direction in 1-2 sentences: layout, focal "
+            "emphasis (highlight/circle/underline/arrow), and a simple entrance "
+            "animation. Never vague, e.g. avoid 'make it engaging'."
         ),
     )
     elements: list[str] = Field(
         default_factory=list,
         description=(
-            "Short labels or expressions. Use for title, diagram, and equation "
-            "scenes; leave empty for bullets scenes."
+            "Short on-screen labels or expressions (not sentences). Title: 1-2 "
+            "items; diagram: 2-6 sequence/relationship labels in order; equation: "
+            "1-3 expressions. Leave empty for bullets scenes."
         ),
     )
     bullets: list[str] = Field(
         default_factory=list,
-        description="Concise bullet points. Use only for bullets scenes.",
+        description=(
+            "Two to six concise on-screen bullet points, each a short phrase "
+            "(max about 8 words). Use only for bullets scenes; leave elements empty."
+        ),
     )
 
 
@@ -71,9 +75,10 @@ class LessonPlanScene(BaseModel):
     )
     narration: str = Field(
         description=(
-            "Proper spoken explanation of this scene's idea (35-80 words normally, "
-            "60-120 words for a detailed video request): define, explain how and "
-            "why, and give a takeaway or example. Plain text, no markdown."
+            "Complete spoken explanation of this scene's one clear idea, sized to "
+            "the request: 15-35 words for brief videos, 35-80 words normally, "
+            "60-120 words for detailed videos. Natural TTS style, plain text, no "
+            "markdown, no symbols that read badly aloud."
         ),
     )
     keywords: list[str] = Field(
@@ -85,8 +90,9 @@ class LessonPlanScene(BaseModel):
     visual: LessonPlanVisual
     duration_sec: float = Field(
         description=(
-            "Estimated spoken duration in seconds, based on about 2.5 words per "
-            "second (12-30 seconds normally, 25-50 seconds for a detailed request)."
+            "Estimated spoken duration in seconds, about narration_words / 2.5 plus "
+            "a short pause: 4-15 seconds for brief videos, 12-30 seconds normally, "
+            "25-50 seconds for detailed videos (3-60 seconds overall)."
         ),
     )
 
@@ -102,8 +108,8 @@ class LessonPlan(BaseModel):
     language: str = Field(description="Language code for the narration, e.g. 'en'.")
     scenes: list[LessonPlanScene] = Field(
         description=(
-            "Ordered list of 5 to 8 scenes normally, or 8 to 12 scenes for a "
-            "detailed YouTube-style video request."
+            "Ordered list of scenes honoring the user's request: 3-5 for brief "
+            "videos, 5-8 normally, 8-12 for detailed/YouTube-style videos."
         ),
     )
 
@@ -158,65 +164,94 @@ def _cache_key(
 _INSTRUCTION = """You are the scene-planning step of an educational video generator.
 
 You receive a user's question and research material containing an explanation
-and spoken narration. Return a complete, detailed lesson plan for an explainer
-video that thoroughly teaches the topic using only the research material.
+and spoken narration. Turn them into a renderer-ready lesson plan that answers
+the user's question and directly satisfies the user's request.
 
-Match the depth, length, and style the user asks for:
-- Normally produce a 1.5 to 3 minute video with 5 to 8 scenes.
-- If the user asks for a detailed, long, in-depth, or YouTube-style video,
-  produce a 4 to 6 minute video with 8 to 12 scenes. Use a compelling opening
-  hook, a brief roadmap, deeper step-by-step explanations, a fuller
-  mathematical/physical derivation, a memorable analogy, multiple concrete
-  examples, a misconception or limitation, and a satisfying recap. Expand with
-  genuinely useful content, never filler.
+Honor the request first:
+- Follow explicit constraints from the question: topic focus and sub-questions,
+  target duration, requested scene count, audience level, language, depth, and
+  style. If the user asks for something specific, use it even when it differs
+  from the defaults below.
+- Write title, summary, headings, narration, and all on-screen text in the
+  requested language (or the language of the question/research when none is
+  named) and set "language" to its language code.
+- Adapt vocabulary, analogies, examples, and depth to the audience: simple and
+  concrete for children or beginners, precise terminology for experts.
+- If the question has multiple parts, make sure every part is covered.
 
-Required teaching arc (cover every beat; use more scenes when detailed):
-1. Opening hook with a "title" visual.
-2. Core definition and intuition.
-3. How it works, step by step, using a "diagram" visual where helpful.
-4. The mathematics, physics, or formal principles behind it. Use an "equation"
-   visual when a formula is central; otherwise use a diagram or bullets. Adapt
-   to the subject: explain variables, units, or key laws in plain language.
-5. Two or more concrete examples or real-world applications.
-6. A common misconception, limitation, or why it matters.
-7. Short recap.
+Defaults when the user gives no explicit constraints:
+- Standard video: 1.5 to 3 minutes, 5 to 8 scenes.
+- Brief/short/quick video: 20 to 50 seconds, 3 to 5 scenes.
+- Detailed/long/in-depth/YouTube-style video: 4 to 6 minutes, 8 to 12 scenes.
+- If a target duration is given, choose a scene count (3 to 12) and per-scene
+  durations that sum to the target within about 10-15%. Use about 2.5 spoken
+  words per second when sizing narration and durations.
+- If an explicit scene count between 3 and 12 is given, use exactly that count.
 
-Requirements:
-- Produce 5 to 8 scenes normally, or 8 to 12 scenes for a detailed request,
-  covering the arc without repeating the same point.
-- Set title to a short, descriptive lesson title, a subject area, a concise
-  summary, and the language code.
+Per-scene requirements:
 - Use sequential scene ids "s1", "s2", ... in order.
-- Keep heading short (2-6 words).
+- Keep each heading short (2-6 words).
 - Write a one or two sentence description for every scene explaining what it
   teaches and shows.
 - Give every scene two to five lowercase keywords for retrieval and tagging.
-- Write concrete visual instructions for every scene: layout, emphasis, and a
-  simple animation idea that fits its visual type and content.
-- Narration must sound natural when spoken aloud: 35-80 words per scene normally
-  (60-120 words per scene for a detailed request), plain text, short sentences,
-  no markdown, no bullet symbols, no stage directions. Base each scene on the
-  research narration and keep facts accurate.
-- Every scene's narration must be a proper explanation of its topic, not a
-  teaser or transition. Define key terms, explain how and why the idea works,
-  describe cause and effect, include a concrete detail, analogy, or example
-  where useful, and finish with a clear takeaway. Never write vague lines like
+- Narration is the complete spoken script for that scene's single clear idea:
+  natural TTS style, short sentences, plain text, no markdown, no bullet
+  symbols, no stage directions, no parenthetical asides.
+- Write numbers, units, and symbols the way they should be spoken aloud (for
+  example "r squared", not "r^2"). Keep the actual equation in the visual
+  elements while the narration reads it naturally.
+- Narration must be a real explanation, never a teaser or transition. Define
+  key terms, explain how and why, describe cause and effect, include a concrete
+  detail or example, and end with a clear takeaway. Never write vague lines like
   "In this video we will learn about X" without explaining X.
-- When the topic involves mathematics, physics, or another formal subject, put
-  the actual equation, law, or principle in the scene's narration and visual
-  elements (for example "F = G * m1 * m2 / r^2") and explain what each symbol
-  or term means in plain language.
-- Estimate duration_sec for every scene from narration length (about 2.5 words
-  per second, typically 12-30 seconds normally or 25-50 seconds for a detailed
-  request, include a short pause).
+- Narration word budgets: 15-35 words for brief videos, 35-80 words normally,
+  60-120 words for detailed videos. Every scene should be substantive to its
+  allocated time; do not use filler.
+- Estimate duration_sec from narration length: about 2.5 words per second plus
+  a short pause. Use 4-15 seconds for brief videos, 12-30 seconds normally,
+  25-50 seconds for detailed videos; stay within 3-60 seconds per scene.
+- Base facts on the research material and keep claims accurate. If a specific
+  detail the user requested is missing from the research but needed to answer
+  the question, use reliable general knowledge; never invent statistics,
+  dates, quotes, or citations.
+- Do not repeat the same point in different scenes.
+
+Teaching arc (standard/detailed; compress for brief videos):
+1. Opening hook with a "title" visual.
+2. Core definition and intuition.
+3. How it works, step by step, using a "diagram" visual where helpful.
+4. Formal principles, mathematics, or rules when relevant; use an "equation"
+   visual when a formula or law is central, otherwise a diagram or bullets.
+5. Two or more concrete examples or real-world applications.
+6. A common misconception, limitation, or why it matters.
+7. Short recap.
+Adapt the arc to the subject: for history use context, key events, and
+significance; for practical how-to topics use ordered steps and pitfalls; for
+definitions use meaning, mechanism, example, and contrast.
+
+Visual contract (this JSON drives a Remotion renderer):
 - Choose one visual type per scene:
-  - "title": for the opening scene; put 1-2 short topic/title items in elements.
-  - "bullets": for 2-6 concise points; put them in bullets and leave elements empty.
-  - "diagram": for a sequence or relationship; put 2-8 short labels in elements
-    and leave bullets empty.
-  - "equation": for a central formula; put 1-4 expressions in elements and leave
-    bullets empty.
-- All list items must be plain strings. Do not leave required fields blank.
+  - "title": opening or section title card; put 1-2 short items in elements
+    (headline and optional subheadline).
+  - "bullets": 2-6 concise points; put them in bullets and leave elements empty.
+  - "diagram": a process, structure, or relationship; put 2-6 short labels in
+    elements in the order they should appear or connect, and leave bullets empty.
+  - "equation": central formula(s); put 1-3 expressions in elements in standard
+    notation and leave bullets empty. Explain each symbol in the narration.
+- Keep elements and bullets as short on-screen labels or phrases (roughly 1-8
+  words), never long sentences or paragraphs. Put the full explanation only in
+  narration.
+- Write concrete, renderer-friendly instructions in 1-2 sentences for every
+  scene: layout (for example "title centered", "bullets left, diagram right",
+  "emphasize the second node"), focal emphasis (circle, underline, highlight,
+  arrow), and a simple entrance animation (fade in, slide up, draw arrow, type
+  text). Avoid vague instructions like "make it engaging".
+- Keep the frame uncluttered and inside 16:9 bounds. The visual content must
+  match what the narration says in that scene.
+- Set title to a short descriptive lesson title, a subject area, a concise
+  summary, and the language code.
+
+All list items must be plain strings. Do not leave required fields blank.
 """
 
 planner_agent = LlmAgent(
@@ -321,8 +356,8 @@ def _validate_plan(lesson: Lesson) -> list[str]:
         errors.append("Lesson summary must not be empty.")
     if not lesson.language:
         errors.append("Lesson language must not be empty.")
-    if not 5 <= len(lesson.scenes) <= 12:
-        errors.append("Lesson must contain 5 to 12 scenes.")
+    if not 3 <= len(lesson.scenes) <= 12:
+        errors.append("Lesson must contain 3 to 12 scenes.")
 
     for index, scene in enumerate(lesson.scenes):
         label = f"Scene {index + 1}"
@@ -333,10 +368,10 @@ def _validate_plan(lesson: Lesson) -> list[str]:
         if not 2 <= len(scene.keywords) <= 5:
             errors.append(f"{label} must have 2 to 5 keywords.")
         words = len(scene.narration.split())
-        if not 35 <= words <= 160:
-            errors.append(f"{label} narration must be 35 to 160 words (got {words}).")
-        if scene.duration_sec is None or not 5 <= scene.duration_sec <= 60:
-            errors.append(f"{label} duration_sec must be between 5 and 60 seconds.")
+        if not 12 <= words <= 180:
+            errors.append(f"{label} narration must be 12 to 180 words (got {words}).")
+        if scene.duration_sec is None or not 3 <= scene.duration_sec <= 60:
+            errors.append(f"{label} duration_sec must be between 3 and 60 seconds.")
 
         visual = scene.visual
         if len(visual.instructions.split()) < 3:
@@ -344,12 +379,17 @@ def _validate_plan(lesson: Lesson) -> list[str]:
         if visual.type is VisualType.bullets:
             if not 2 <= len(visual.bullets) <= 6:
                 errors.append(f"{label} must have 2 to 6 bullet points.")
+            if visual.elements:
+                errors.append(f"{label} bullets scenes must not use elements.")
         elif visual.type is VisualType.equation:
             if not 1 <= len(visual.elements) <= 4:
                 errors.append(f"{label} must have 1 to 4 equation elements.")
+        elif visual.type is VisualType.title:
+            if not 1 <= len(visual.elements) <= 2:
+                errors.append(f"{label} must have 1 or 2 title elements.")
         else:
-            if not 1 <= len(visual.elements) <= 8:
-                errors.append(f"{label} must have 1 to 8 visual elements.")
+            if not 2 <= len(visual.elements) <= 8:
+                errors.append(f"{label} must have 2 to 8 diagram elements.")
 
     return errors
 
