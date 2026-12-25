@@ -170,6 +170,8 @@ function setUser(user) {
     verifyBanner.hidden = true;
     verifyMessage.hidden = true;
     accountPanel.hidden = true;
+    questionInput.disabled = false;
+    submitBtn.disabled = false;
     return;
   }
   const displayName = user.name || user.email || "";
@@ -191,6 +193,8 @@ function setUser(user) {
 
   verifyBanner.hidden = Boolean(user.email_verified);
   verifyMessage.hidden = true;
+  questionInput.disabled = !user.email_verified;
+  submitBtn.disabled = !user.email_verified;
 
   if (!accountPanel.hidden) {
     populateAccountPanel();
@@ -200,7 +204,7 @@ function setUser(user) {
 function resetAppState() {
   closeStream();
   activeJobId = null;
-  submitBtn.disabled = false;
+  submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   statusEl.hidden = true;
   storyboardEl.hidden = true;
   scenesEl.replaceChildren();
@@ -547,6 +551,13 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
+    if (response.status === 403) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(
+        detailMessage(body, "Please verify your email address to use the AI agent."),
+      );
+    }
+
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw new Error(detailMessage(body, `Request failed (${response.status})`));
@@ -557,7 +568,7 @@ form.addEventListener("submit", async (event) => {
     listenToJob(job.id);
   } catch (err) {
     showError(err.message || "Could not reach the server.");
-    submitBtn.disabled = false;
+    submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   }
 });
 

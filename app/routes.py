@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sse_starlette.sse import EventSourceResponse
 
-from app.auth import get_current_user
+from app.auth import get_verified_user
 from app.models import AskRequest, Job
 from app.pipeline import run_pipeline
 from app.store import store
@@ -29,7 +29,7 @@ async def health() -> dict[str, str]:
 
 @router.post("/ask", status_code=202)
 async def ask(
-    payload: AskRequest, user: dict[str, Any] = Depends(get_current_user)
+    payload: AskRequest, user: dict[str, Any] = Depends(get_verified_user)
 ) -> Job:
     job = Job(
         id=uuid.uuid4().hex,
@@ -47,7 +47,7 @@ async def ask(
 
 @router.get("/jobs/{job_id}")
 async def get_job(
-    job_id: str, user: dict[str, Any] = Depends(get_current_user)
+    job_id: str, user: dict[str, Any] = Depends(get_verified_user)
 ) -> Job:
     return _owned_job(job_id, user)
 
@@ -56,7 +56,7 @@ async def get_job(
 async def job_events(
     job_id: str,
     request: Request,
-    user: dict[str, Any] = Depends(get_current_user),
+    user: dict[str, Any] = Depends(get_verified_user),
 ) -> EventSourceResponse:
     _owned_job(job_id, user)
 
@@ -85,7 +85,7 @@ async def job_events(
 
 @router.get("/jobs/{job_id}/manifest")
 async def get_manifest(
-    job_id: str, user: dict[str, Any] = Depends(get_current_user)
+    job_id: str, user: dict[str, Any] = Depends(get_verified_user)
 ) -> dict[str, object]:
     job = _owned_job(job_id, user)
     if job.lesson is None:

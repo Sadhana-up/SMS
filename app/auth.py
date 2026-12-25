@@ -455,6 +455,16 @@ def get_current_user(request: Request) -> dict[str, Any]:
     return user
 
 
+def get_verified_user(request: Request) -> dict[str, Any]:
+    user = get_current_user(request)
+    if not user["email_verified"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email address to use the AI agent.",
+        )
+    return user
+
+
 def _create_auth_token(user_id: str, kind: str, ttl_seconds: int) -> str:
     token = secrets.token_urlsafe(32)
     now = int(time.time())
