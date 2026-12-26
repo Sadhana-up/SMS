@@ -721,6 +721,22 @@ signUpForm.addEventListener("submit", async (event) => {
     signUpForm.reset();
     window.history.replaceState({}, "", "/");
     enterApp(body.user);
+    if (body.verification_email === "sent") {
+      showAppNotice(
+        "Account created. Verification email sent — check your inbox to unlock the AI agent.",
+        false,
+      );
+    } else if (body.verification_email === "dev_logged") {
+      showAppNotice(
+        "Account created. Email delivery isn't configured; in local development, open the verification link from the server log.",
+        true,
+      );
+    } else {
+      showAppNotice(
+        "Account created, but the verification email could not be sent. Use Resend verification email to try again.",
+        true,
+      );
+    }
   } catch {
     showFormError(signupError, "Could not reach the server. Please try again.");
   } finally {
@@ -757,7 +773,9 @@ forgotForm.addEventListener("submit", async (event) => {
     }
     setMessage(
       forgotSuccess,
-      "If an account with that email exists, a reset link has been sent.",
+      body.email_configured === false
+        ? "If an account with that email exists, the reset link was written to the server log (local dev)."
+        : "If an account with that email exists, a reset link has been sent.",
       false,
     );
   } catch {
@@ -855,13 +873,27 @@ profileForm.addEventListener("submit", async (event) => {
     setUser(body.user);
     populateAccountPanel();
     const emailChanged = email.toLowerCase() !== previousEmail;
-    setMessage(
-      profileMessage,
-      emailChanged
-        ? "Profile saved. Check your inbox to verify the new email address."
-        : "Profile saved.",
-      false,
-    );
+    if (!emailChanged) {
+      setMessage(profileMessage, "Profile saved.", false);
+    } else if (body.verification_email === "sent") {
+      setMessage(
+        profileMessage,
+        "Profile saved. Check your inbox to verify the new email address.",
+        false,
+      );
+    } else if (body.verification_email === "dev_logged") {
+      setMessage(
+        profileMessage,
+        "Profile saved. Email delivery isn't configured; in local development, open the verification link from the server log.",
+        false,
+      );
+    } else {
+      setMessage(
+        profileMessage,
+        "Profile saved, but the verification email could not be sent. Use Resend verification email to try again.",
+        true,
+      );
+    }
   } catch {
     showFormError(profileMessage, "Could not reach the server. Please try again.");
   } finally {
@@ -929,8 +961,20 @@ resendVerifyBtn.addEventListener("click", async () => {
       return;
     }
     verifyMessage.hidden = false;
-    verifyMessage.className = "inline-message";
-    verifyMessage.textContent = "Verification email sent. Check your inbox.";
+    verifyMessage.className =
+      body.email === "sent" ? "inline-message" : "inline-message is-error";
+    if (body.email === "sent") {
+      verifyMessage.textContent = "Verification email sent. Check your inbox.";
+    } else if (body.email === "dev_logged") {
+      verifyMessage.className = "inline-message";
+      verifyMessage.textContent =
+        "Email delivery isn't configured. In local development, open the verification link from the server log.";
+    } else if (body.email === "already_verified") {
+      verifyMessage.className = "inline-message";
+      verifyMessage.textContent = "Your email is already verified.";
+    } else {
+      verifyMessage.textContent = "Could not send the verification email.";
+    }
   } catch {
     verifyMessage.hidden = false;
     verifyMessage.className = "inline-message is-error";

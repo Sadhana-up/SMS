@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Literal
 
 import httpx
 
@@ -12,13 +13,15 @@ logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
 
+EmailDelivery = Literal["sent", "dev_logged", "failed"]
+
 
 async def send_email(
     to: str,
     subject: str,
     text: str,
     html: str | None = None,
-) -> bool:
+) -> EmailDelivery:
     if not settings.resend_api_key:
         logger.warning(
             "DEV EMAIL (Resend not configured) to=%s subject=%s body=%s",
@@ -26,7 +29,7 @@ async def send_email(
             subject,
             text,
         )
-        return False
+        return "dev_logged"
 
     payload: dict[str, object] = {
         "from": settings.email_from,
@@ -48,7 +51,7 @@ async def send_email(
                 json=payload,
             )
             response.raise_for_status()
-        return True
+        return "sent"
     except httpx.HTTPError as exc:
         logger.error("Email delivery failed for %s: %s", to, exc)
-        return False
+        return "failed"

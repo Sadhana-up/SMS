@@ -29,7 +29,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from app.config import settings
-from app.email import send_email
+from app.email import EmailDelivery, send_email
 
 logger = logging.getLogger(__name__)
 
@@ -513,12 +513,12 @@ def _base_url() -> str:
     return settings.base_url.rstrip("/")
 
 
-async def _send_verification_email(user: dict[str, Any]) -> None:
+async def _send_verification_email(user: dict[str, Any]) -> EmailDelivery:
     token = _create_auth_token(
         user["id"], "verify_email", settings.email_verify_ttl_seconds
     )
     link = f"{_base_url()}/api/auth/verify-email?token={token}"
-    await send_email(
+    return await send_email(
         to=user["email"],
         subject=f"Verify your email - {settings.app_name}",
         text=f"Verify your email address: {link}\n\nThis link expires in 24 hours.",
@@ -530,12 +530,12 @@ async def _send_verification_email(user: dict[str, Any]) -> None:
     )
 
 
-async def _send_password_reset_email(user: dict[str, Any]) -> None:
+async def _send_password_reset_email(user: dict[str, Any]) -> EmailDelivery:
     token = _create_auth_token(
         user["id"], "reset_password", settings.password_reset_ttl_seconds
     )
     link = f"{_base_url()}/?reset_token={token}"
-    await send_email(
+    return await send_email(
         to=user["email"],
         subject=f"Reset your password - {settings.app_name}",
         text=f"Reset your password: {link}\n\nThis link expires in 1 hour.",
@@ -608,10 +608,17 @@ async def sign_up(
     token = _create_session(user_id, payload.remember)
     _set_session_cookie(response, token, payload.remember)
     user = _user_payload(user_id)
+    verification_email: EmailDelivery | None = None
     if user is not None:
-        await _send_verification_email(user)
-        _audit("sign_up", request, user_id=user_id, email=email)
-    return {"user": user}
+        verification_email = await _send_verification_email(user)
+        _audit(
+            "sign_up",
+            request,
+            user_id=user_id,
+            email=email,
+            detail=verification_email,
+        )
+    return {"user": user, "verification_email": verification_email}
 
 
 @router.post("/sign-in")
@@ -729,16 +736,21 @@ async def update_profile(
         ) from None
 
     updated = _user_payload(user["id"])
+    verification_email: EmailDelivery | None = None
     if email_changed and updated is not None:
-        await _send_verification_email(updated)
+        verification_email = await _send_verification_email(updated)
     _audit(
         "profile_updated",
         request,
         user_id=user["id"],
         email=email,
-        detail="email_changed" if email_changed else "name_changed",
+        detail=(
+            f"email_changed:{verification_email}"
+            if email_changed
+            else "name_changed"
+        ),
     )
-    return {"user": updated}
+    return {"user": updated, "verification_email": verification_email}
 
 
 @router.post("/change-password")
@@ -848,11 +860,19 @@ async def forgot_password(
         ).fetchone()
 
     if row is not None:
-        await _send_password_reset_email({"id": row["id"], "email": row["email"]})
-        _audit("password_reset_requested", request, user_id=row["id"], email=email)
+        delivery = await _send_password_reset_email(
+            {"id": row["id"], "email": row["email"]}
+        )
+        _audit(
+            "password_reset_requested",
+            request,
+            user_id=row["id"],
+            email=email,
+            detail=delivery,
+        )
     else:
         _audit("password_reset_requested_unknown", request, email=email)
-    return {"ok": True}
+    return {"ok": True, "email_configured": bool(settings.resend_api_key)}
 
 
 @router.post("/reset-password")
@@ -895,12 +915,24 @@ async def reset_password(
 async def resend_verification(
     request: Request,
     user: dict[str, Any] = Depends(get_current_user),
-) -> dict[str, bool]:
+) -> dict[str, Any]:
     _rate_limit("resend_verification", request, 3)
-    if not user["email_verified"]:
-        await _send_verification_email(user)
-        _audit("verification_resent", request, user_id=user["id"], email=user["email"])
-    return {"ok": True}
+    if user["email_verified"]:
+        return {"ok": True, "email": "already_verified"}
+    delivery = await _send_verification_email(user)
+    _audit(
+        "verification_resent",
+        request,
+        user_id=user["id"],
+        email=user["email"],
+        detail=delivery,
+    )
+    if delivery == "failed":
+        raise HTTPException(
+            status_code=502,
+            detail="Could not send the verification email. Please try again.",
+        )
+    return {"ok": True, "email": delivery}
 
 
 @router.get("/verify-email")
