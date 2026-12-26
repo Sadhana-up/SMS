@@ -10,6 +10,15 @@ class Settings(BaseSettings):
     width: int = 1920
     height: int = 1080
     adk_model: str = "gemini-flash-latest"
+    moderation_model: str = ""
+
+    ask_user_limit: int = 10
+    ask_user_window_seconds: int = 60 * 10
+    ask_ip_limit: int = 20
+    ask_ip_window_seconds: int = 60 * 10
+    max_active_jobs_per_user: int = 2
+    max_jobs: int = 200
+    job_ttl_seconds: int = 60 * 60
 
     auth_db_path: str = "data/auth.db"
     session_ttl_seconds: int = 60 * 60 * 24 * 7

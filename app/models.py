@@ -1,4 +1,5 @@
 from enum import Enum
+from time import time
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -83,6 +84,7 @@ class Job(BaseModel):
     id: str
     question: str
     user_id: str | None = Field(default=None, exclude=True)
+    created_at: float = Field(default_factory=time, exclude=True)
     status: JobStatus = JobStatus.queued
     progress: int = 0
     message: str = ""
