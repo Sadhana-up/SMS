@@ -286,6 +286,18 @@
             Email Address
             <input id="profile-email" type="email" autocomplete="email" required />
           </label>
+          <label class="field" for="profile-password">
+            Current Password
+            <span class="field-hint">
+              Required only when changing your email address.
+            </span>
+            <input
+              id="profile-password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Your current password"
+            />
+          </label>
           <p id="profile-message" class="form-message" role="status" hidden></p>
           <button id="profile-submit" class="primary-btn" type="submit">Save profile</button>
         </form>
@@ -388,6 +400,18 @@
               type="password"
               autocomplete="current-password"
               placeholder="Your password"
+            />
+          </label>
+          <label class="field" for="delete-email">
+            Confirm Email Address
+            <span class="field-hint">
+              Required if you only use Google sign-in.
+            </span>
+            <input
+              id="delete-email"
+              type="email"
+              autocomplete="email"
+              placeholder="you@example.com"
             />
           </label>
           <label class="checkbox-label">

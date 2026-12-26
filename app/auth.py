@@ -130,6 +130,7 @@ class SignInRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     name: str | None = None
     email: str | None = None
+    current_password: str = ""
 
 
 class ChangePasswordRequest(BaseModel):
@@ -149,6 +150,7 @@ class ResetPasswordRequest(BaseModel):
 class DeleteAccountRequest(BaseModel):
     password: str | None = None
     confirm: bool = False
+    confirm_email: str = ""
 
 
 class _AccountLinkError(Exception):
@@ -695,6 +697,36 @@ async def update_profile(
     email_changed = email != user["email"]
     now = _now_iso()
 
+    if email_changed:
+        with _db() as conn:
+            credential = conn.execute(
+                """
+                SELECT password_hash FROM accounts
+                WHERE user_id = ? AND provider_id = 'credential'
+                """,
+                (user["id"],),
+            ).fetchone()
+        if credential is None or not credential["password_hash"]:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Set a password in Account settings first, then confirm it "
+                    "to change your email address."
+                ),
+            )
+        if not payload.current_password:
+            raise HTTPException(
+                status_code=400,
+                detail="Enter your current password to change your email address.",
+            )
+        if not _verify_password(
+            payload.current_password, credential["password_hash"]
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Current password is incorrect.",
+            )
+
     try:
         with _db() as conn:
             if email_changed:
@@ -817,6 +849,8 @@ async def delete_account(
     user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, bool]:
     _rate_limit("delete_account", request, 3)
+    if not payload.confirm:
+        raise HTTPException(status_code=400, detail="Confirm account deletion first.")
     with _db() as conn:
         row = conn.execute(
             """
@@ -831,8 +865,11 @@ async def delete_account(
             payload.password, row["password_hash"]
         ):
             raise HTTPException(status_code=400, detail="Incorrect password.")
-    elif not payload.confirm:
-        raise HTTPException(status_code=400, detail="Confirm account deletion first.")
+    elif payload.confirm_email.strip().lower() != user["email"].lower():
+        raise HTTPException(
+            status_code=400,
+            detail="Type your email address to confirm account deletion.",
+        )
 
     with _db() as conn:
         conn.execute("DELETE FROM users WHERE id = ?", (user["id"],))

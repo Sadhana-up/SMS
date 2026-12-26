@@ -62,6 +62,7 @@ const accountClose = document.getElementById("account-close");
 const profileForm = document.getElementById("profile-form");
 const profileName = document.getElementById("profile-name");
 const profileEmail = document.getElementById("profile-email");
+const profilePassword = document.getElementById("profile-password");
 const profileMessage = document.getElementById("profile-message");
 const profileSubmit = document.getElementById("profile-submit");
 const passwordForm = document.getElementById("password-form");
@@ -74,6 +75,7 @@ const connectGoogle = document.getElementById("connect-google");
 const signOutAllBtn = document.getElementById("signout-all-btn");
 const deleteForm = document.getElementById("delete-form");
 const deletePassword = document.getElementById("delete-password");
+const deleteEmail = document.getElementById("delete-email");
 const deleteConfirm = document.getElementById("delete-confirm");
 const deleteMessage = document.getElementById("delete-message");
 const deleteAccountBtn = document.getElementById("delete-account-btn");
@@ -238,6 +240,7 @@ function populateAccountPanel() {
   if (!currentUser) return;
   profileName.value = currentUser.name || "";
   profileEmail.value = currentUser.email || "";
+  profilePassword.value = "";
   const hasGoogle = (currentUser.providers || []).includes("google");
   if (hasGoogle) {
     googleLinkStatus.textContent = "Your Google account is connected.";
@@ -860,7 +863,7 @@ profileForm.addEventListener("submit", async (event) => {
     const response = await fetch("/api/auth/me", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email }),
+      body: JSON.stringify({ name, email, current_password: profilePassword.value }),
     });
     const body = await readJson(response);
     if (!response.ok) {
@@ -1014,6 +1017,7 @@ deleteForm.addEventListener("submit", async (event) => {
       body: JSON.stringify({
         password: deletePassword.value || null,
         confirm: deleteConfirm.checked,
+        confirm_email: deleteEmail.value.trim(),
       }),
     });
     const body = await readJson(response);
