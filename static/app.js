@@ -437,9 +437,32 @@ function listenToJob(jobId) {
     handleEvent(JSON.parse(event.data));
   });
 
-  stream.onerror = () => {
-    // EventSource auto-reconnects; stop it once the job is not active.
-    if (activeJobId !== jobId) return;
+  let checkingStream = false;
+  stream.onerror = async () => {
+    if (activeJobId !== jobId || checkingStream) return;
+    checkingStream = true;
+    try {
+      const response = await fetch(`/api/jobs/${jobId}`, { cache: "no-store" });
+      if (activeJobId !== jobId) return;
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        closeStream();
+        activeJobId = null;
+        showError(detailMessage(body, "Could not load this explanation."));
+        submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
+        return;
+      }
+      const job = await response.json();
+      handleEvent(job);
+    } catch {
+      // Network error: EventSource will retry on its own.
+    } finally {
+      checkingStream = false;
+    }
   };
 }
 
@@ -465,6 +488,15 @@ function closeStream() {
     activeStream.close();
     activeStream = null;
   }
+}
+
+function handleSessionExpired() {
+  setUser(null);
+  resetAppState();
+  showAuthView();
+  showAuthPanel("sign-in");
+  window.history.replaceState({}, "", "/login");
+  showAuthNotice("Your session expired. Please sign in again.");
 }
 
 function renderScene(scene, index) {
@@ -582,12 +614,7 @@ form.addEventListener("submit", async (event) => {
     });
 
     if (response.status === 401) {
-      setUser(null);
-      resetAppState();
-      showAuthView();
-      showAuthPanel("sign-in");
-      window.history.replaceState({}, "", "/login");
-      showAuthNotice("Your session expired. Please sign in again.");
+      handleSessionExpired();
       return;
     }
 
