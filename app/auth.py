@@ -50,6 +50,9 @@ _SCRYPT_DKLEN = 64
 
 _rate_lock = threading.Lock()
 _rate_hits: dict[tuple[str, str], list[float]] = {}
+_rate_last_cleanup = 0.0
+_RATE_WINDOW_SECONDS = 60.0
+_RATE_CLEANUP_INTERVAL_SECONDS = 300.0
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -298,12 +301,30 @@ def _audit(
 
 
 def _rate_limit(action: str, request: Request, max_attempts: int) -> None:
+    global _rate_last_cleanup
     ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     key = (action, ip)
     blocked = False
     with _rate_lock:
-        hits = [stamp for stamp in _rate_hits.get(key, []) if now - stamp < 60]
+        if now - _rate_last_cleanup >= _RATE_CLEANUP_INTERVAL_SECONDS:
+            _rate_last_cleanup = now
+            for existing_key in list(_rate_hits):
+                recent = [
+                    stamp
+                    for stamp in _rate_hits[existing_key]
+                    if now - stamp < _RATE_WINDOW_SECONDS
+                ]
+                if recent:
+                    _rate_hits[existing_key] = recent
+                else:
+                    _rate_hits.pop(existing_key, None)
+
+        hits = [
+            stamp
+            for stamp in _rate_hits.get(key, [])
+            if now - stamp < _RATE_WINDOW_SECONDS
+        ]
         if len(hits) >= max_attempts:
             _rate_hits[key] = hits
             blocked = True
