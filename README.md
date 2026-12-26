@@ -32,9 +32,9 @@ Then open http://127.0.0.1:8000
 
 Users sign in with email + password or Google OAuth. Sessions are stored in
 SQLite (`data/auth.db`) and the browser gets an HttpOnly `crx_session` cookie.
-"Remember me" sessions last 7 days; otherwise the session cookie lasts 12 hours
-and is refreshed daily while active. The question and job endpoints require a
-session.
+"Remember me" sessions use a 7-day cookie extended while active; otherwise the
+server session expires after 12 hours of inactivity and is refreshed while
+active. The question and job endpoints require a session and a verified email.
 
 Email verification and password-reset links are sent with Resend when
 `RESEND_API_KEY` is configured; otherwise links are logged to the server log

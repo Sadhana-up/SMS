@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     auth_db_path: str = "data/auth.db"
     session_ttl_seconds: int = 60 * 60 * 24 * 7
     session_short_ttl_seconds: int = 60 * 60 * 12
-    session_update_age_seconds: int = 60 * 60 * 24
+    session_update_age_seconds: int = 60 * 60
     email_verify_ttl_seconds: int = 60 * 60 * 24
     password_reset_ttl_seconds: int = 60 * 60
     base_url: str = "http://127.0.0.1:8000"

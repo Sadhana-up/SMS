@@ -395,9 +395,11 @@ def _set_session_cookie(response: Response, token: str, remember: bool) -> None:
     )
 
 
-def _user_from_session_token(token: str | None) -> dict[str, Any] | None:
+def _user_from_session_token(
+    token: str | None,
+) -> tuple[dict[str, Any] | None, bool]:
     if not token:
-        return None
+        return None, False
     token_digest = _token_hash(token)
     now = int(time.time())
     with _db() as conn:
@@ -413,12 +415,12 @@ def _user_from_session_token(token: str | None) -> dict[str, Any] | None:
             (token_digest,),
         ).fetchone()
         if row is None:
-            return None
+            return None, False
         if row["session_expires_at"] <= now:
             conn.execute(
                 "DELETE FROM sessions WHERE token_hash = ?", (token_digest,)
             )
-            return None
+            return None, False
 
         if settings.session_update_age_seconds > 0:
             try:
@@ -443,11 +445,14 @@ def _user_from_session_token(token: str | None) -> dict[str, Any] | None:
 
     user = _row_to_user(row)
     user["providers"] = _providers_for_user(user["id"])
-    return user
+    return user, bool(row["session_remember"])
 
 
 def get_current_user_optional(request: Request) -> dict[str, Any] | None:
-    return _user_from_session_token(request.cookies.get(SESSION_COOKIE))
+    user, remember = _user_from_session_token(request.cookies.get(SESSION_COOKIE))
+    if user is not None:
+        request.state.session_remember = remember
+    return user
 
 
 def get_current_user(request: Request) -> dict[str, Any]:
@@ -554,10 +559,16 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 @router.get("/me")
 async def me(
+    request: Request,
+    response: Response,
     user: dict[str, Any] | None = Depends(get_current_user_optional),
 ) -> dict[str, Any]:
     if user is None:
         raise HTTPException(status_code=401, detail="Not authenticated.")
+    if getattr(request.state, "session_remember", False):
+        token = request.cookies.get(SESSION_COOKIE)
+        if token:
+            _set_session_cookie(response, token, True)
     return {"user": user}
 
 
