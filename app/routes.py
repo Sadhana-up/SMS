@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -135,5 +136,5 @@ async def get_manifest(
     return {
         "job_id": job.id,
         "lesson": job.lesson.model_dump(),
-        "file": job.lesson_file,
+        "file": Path(job.lesson_file).name if job.lesson_file else None,
     }
