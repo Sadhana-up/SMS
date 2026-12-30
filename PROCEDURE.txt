@@ -4,10 +4,9 @@
    - User asks a question (e.g., "What is Machine Learning?").
 
 2. **AI Processing – Google ADK**
-   - Understands the user's question.
-   - Uses tools when necessary.
+   - Understands the user's question and explicit constraints.
    - Generates an accurate educational explanation.
-   - Creates narration text.
+   - Creates narration text sized to the requested video.
    
 3. **Scene Planning**
    - ADK generates structured JSON containing:

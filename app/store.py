@@ -1,5 +1,7 @@
 import asyncio
+import time
 
+from app.config import settings
 from app.models import Job, JobStatus
 
 
@@ -14,6 +16,7 @@ class JobStore:
         self._subscribers: dict[str, set[asyncio.Queue[Job]]] = {}
 
     def create(self, job: Job) -> Job:
+        self._evict()
         self._jobs[job.id] = job
         self._notify(job)
         return job
@@ -29,6 +32,35 @@ class JobStore:
         self._jobs[job_id] = job
         self._notify(job)
         return job
+
+    def count_active(self, user_id: str) -> int:
+        return sum(
+            1
+            for job in self._jobs.values()
+            if job.user_id == user_id and not self.is_terminal(job.status)
+        )
+
+    def _evict(self) -> None:
+        now = time.time()
+        if settings.job_ttl_seconds > 0:
+            for job_id, job in list(self._jobs.items()):
+                if (
+                    self.is_terminal(job.status)
+                    and now - job.created_at > settings.job_ttl_seconds
+                ):
+                    self._jobs.pop(job_id, None)
+                    self._subscribers.pop(job_id, None)
+
+        overflow = len(self._jobs) - max(0, settings.max_jobs)
+        if overflow <= 0:
+            return
+        terminal = sorted(
+            (job for job in self._jobs.values() if self.is_terminal(job.status)),
+            key=lambda job: job.created_at,
+        )
+        for job in terminal[:overflow]:
+            self._jobs.pop(job.id, None)
+            self._subscribers.pop(job.id, None)
 
     def subscribe(self, job_id: str) -> asyncio.Queue[Job]:
         queue: asyncio.Queue[Job] = asyncio.Queue()
@@ -52,7 +84,11 @@ class JobStore:
 
     @staticmethod
     def is_terminal(status: JobStatus) -> bool:
-        return status in (JobStatus.done, JobStatus.error)
+        return status in (
+            JobStatus.storyboard_ready,
+            JobStatus.done,
+            JobStatus.error,
+        )
 
 
 store = JobStore()

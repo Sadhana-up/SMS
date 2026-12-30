@@ -35,3 +35,5 @@ Thumbs.db
 # Local artifacts
 output/
 tmp/
+data/
+
