@@ -1,6 +1,7 @@
 import { Composition } from "remotion";
-import lesson from "../output/lesson.json";
-import { LessonRenderer } from "./components/LessonRenderer";
+import { LessonRenderer, type Lesson } from "./components/LessonRenderer";
+import lessonData from "../output/lesson.json";
+const lesson = lessonData as Lesson;
 
 const FPS = 30;
 
