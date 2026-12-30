@@ -1,40 +1,28 @@
-import { CalculateMetadataFunction, Composition } from "remotion";
+import { Composition } from "remotion";
+import { LessonRenderer, type Lesson } from "./components/LessonRenderer";
+import lessonData from "../output/lesson.json";
+const lesson = lessonData as Lesson;
 
-type Props = {};
+const FPS = 30;
 
-const calculateMetadata: CalculateMetadataFunction<Props> = () => {
-  return {};
-};
+const totalDurationInFrames = lesson.scenes.reduce(
+  (total, scene) => total + scene.duration_seconds * FPS,
+  0
+);
 
 export const MyComposition = () => {
   return (
     <Composition
       id="MyComp"
-      component={MyComponent}
-      durationInFrames={60}
-      fps={30}
+      component={LessonVideo}
+      durationInFrames={totalDurationInFrames}
+      fps={FPS}
       width={1280}
       height={720}
-      calculateMetadata={calculateMetadata}
     />
   );
 };
 
-export const MyComponent: React.FC<Props> = () => {
-  return (
-        <div
-      style={{
-        flex: 1,
-        backgroundColor: "#14213D",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        color: "white",
-        fontSize: 70,
-        fontWeight: "bold",
-      }}
-    >
-      Welcome to SMS Video Engine!
-    </div>
-  );
+const LessonVideo: React.FC = () => {
+  return <LessonRenderer lesson={lesson} />;
 };
