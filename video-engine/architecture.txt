@@ -1,0 +1,18 @@
+1. generate.js
+   
+   Accepts the topic from the terminal.
+2. Gemini + prompt.js + schema.js
+   
+   Generates structured educational content.
+3. output/lesson.json
+   
+   Stores the generated lesson.
+4. Composition.tsx
+   
+   Defines the video composition and duration.
+5. LessonRenderer.tsx
+   
+   Organises scenes, timings and elements.
+6. ElementRenderer.tsx
+   
+   Draws and animates individual elements.
