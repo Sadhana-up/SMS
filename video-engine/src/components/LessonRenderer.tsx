@@ -1,4 +1,4 @@
-
+//It takes the lesson from lesson.json and renders it as a video using Remotion
 import { AbsoluteFill, Sequence } from "remotion";
 import { ElementRenderer } from "./ElementRenderer";
 
@@ -32,6 +32,8 @@ type Props = {
 
 const FPS = 30;
 
+//LessonRenderer component receives a lesson object through..--|
+
 export const LessonRenderer: React.FC<Props> = ({ lesson }) => {
   let currentFrame = 0;
 
@@ -42,6 +44,7 @@ export const LessonRenderer: React.FC<Props> = ({ lesson }) => {
         color: "white",
         fontFamily: "Arial, sans-serif",
       }}
+      from={24}
     >
       {lesson.scenes.map((scene, sceneIndex) => {
         const duration = scene.duration_seconds * FPS;
