@@ -42,6 +42,7 @@ export const LessonRenderer: React.FC<Props> = ({ lesson }) => {
         color: "white",
         fontFamily: "Arial, sans-serif",
       }}
+      from={24}
     >
       {lesson.scenes.map((scene, sceneIndex) => {
         const duration = scene.duration_seconds * FPS;
