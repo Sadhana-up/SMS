@@ -2,7 +2,7 @@ from enum import Enum
 from time import time
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class VisualType(str, Enum):
@@ -78,6 +78,11 @@ class JobStatus(str, Enum):
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip_question(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
 
 
 class Job(BaseModel):
