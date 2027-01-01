@@ -427,13 +427,14 @@ def apply_timing(lesson: Lesson) -> Lesson:
     """Fill contiguous scene timestamps/frames and lesson total duration."""
     fps = settings.fps
     cursor = 0.0
+    cursor_frame = 0
     scenes = []
 
     for scene in lesson.scenes:
         duration = _estimate_duration(scene)
         start = round(cursor, 2)
         end = round(start + duration, 2)
-        start_frame = round(start * fps)
+        start_frame = cursor_frame
         duration_frames = max(1, round(duration * fps))
         scenes.append(
             scene.model_copy(
@@ -449,6 +450,7 @@ def apply_timing(lesson: Lesson) -> Lesson:
             )
         )
         cursor = end
+        cursor_frame += duration_frames
 
     return lesson.model_copy(
         update={
