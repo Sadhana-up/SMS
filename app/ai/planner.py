@@ -284,7 +284,7 @@ def _load_plan(payload: object) -> LessonPlan:
     if isinstance(payload, dict):
         return LessonPlan.model_validate(payload)
     if isinstance(payload, str) and payload.strip():
-        return LessonPlan.model_validate_json(payload)
+        return LessonPlan.model_validate_json(_strip_code_fence(payload))
     raise RuntimeError("The planner agent returned no structured lesson.")
 
 
