@@ -95,5 +95,5 @@ class Job(BaseModel):
     message: str = ""
     research: str | None = None
     lesson: Lesson | None = None
-    lesson_file: str | None = None
+    lesson_file: str | None = Field(default=None, exclude=True)
     error: str | None = None
