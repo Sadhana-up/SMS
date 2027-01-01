@@ -3,470 +3,635 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRX Explainer</title>
+  <title>CRX Explainer — Ask. Watch. Understand.</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <main class="shell">
     <section id="landing-view" class="landing-view" hidden>
-      <h1>Ask. Watch. Understand.</h1>
-      <p>
-        Type a question and we'll turn the answer into an animated explainer
-        storyboard.
-      </p>
-      <div class="landing-actions">
-        <a class="primary-btn btn-link" href="/signup">Create account</a>
-        <a class="secondary-btn btn-link" href="/login">Sign in</a>
+      <header class="landing-nav">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.8-4.8L9 7.2Z" fill="currentColor" /></svg>
+          </span>
+          <span>CRX Explainer</span>
+        </a>
+        <nav class="landing-nav-links" aria-label="Primary">
+          <a class="nav-link" href="#how-it-works">How it works</a>
+          <a class="nav-link guest-only" href="/login">Sign in</a>
+          <a class="nav-btn guest-only" href="/signup">Get started</a>
+          <a class="nav-btn user-only" href="/chat" hidden>Open chat</a>
+        </nav>
+      </header>
+
+      <div class="landing-hero">
+        <div class="landing-copy">
+          <span class="eyebrow">AI-powered animated explainers</span>
+          <h1>Ask a question.<br /><em>Watch it make sense.</em></h1>
+          <p class="landing-lede">
+            Turn any question into a clear explanation and a visual storyboard,
+            ready to become an animated explainer video.
+          </p>
+          <div class="landing-actions">
+            <a class="primary-btn btn-link" href="/chat">
+              Start chatting with AI
+              <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="secondary-btn btn-link guest-only" href="/login">Sign in</a>
+          </div>
+          <p class="landing-note">Free to start &middot; Email or Google sign-in</p>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="preview-window">
+            <div class="preview-bar">
+              <span class="preview-dots"><i></i><i></i><i></i></span>
+              <span class="preview-title">Storyboard preview</span>
+            </div>
+            <div class="preview-ask">
+              <span class="preview-ask-label">You asked</span>
+              <span>Why do leaves change color in autumn?</span>
+            </div>
+            <div class="preview-scenes">
+              <div class="preview-scene is-active">
+                <span class="preview-scene-num">01</span>
+                <div>
+                  <strong>Sunlight and chlorophyll</strong>
+                  <span>Leaves with plenty of light make food.</span>
+                </div>
+              </div>
+              <div class="preview-scene">
+                <span class="preview-scene-num">02</span>
+                <div>
+                  <strong>Shorter days</strong>
+                  <span>Less light slows chlorophyll production.</span>
+                </div>
+              </div>
+              <div class="preview-scene">
+                <span class="preview-scene-num">03</span>
+                <div>
+                  <strong>New colors appear</strong>
+                  <span>Carotenoids and anthocyanins show through.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="preview-float preview-float-a">Google ADK</div>
+          <div class="preview-float preview-float-b">Scene plan ready</div>
+        </div>
       </div>
+
+      <section id="how-it-works" class="landing-section">
+        <div class="section-head">
+          <span class="eyebrow">How it works</span>
+          <h2>From a simple question to a clear visual story.</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Ask anything</h3>
+            <p>Type the thing you are curious about, in your own words.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>AI explains it</h3>
+            <p>An AI research agent writes a clear explanation and narration.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>See the storyboard</h3>
+            <p>Your answer is shaped into scenes for an animated explainer.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="landing-footer">
+        <a class="brand brand-small" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.8-4.8L9 7.2Z" fill="currentColor" /></svg>
+          </span>
+          <span>CRX Explainer</span>
+        </a>
+        <p>Turn curiosity into understanding.</p>
+      </footer>
     </section>
 
     <section id="auth-view" class="auth-view" hidden>
-      <div class="auth-card">
-        <a class="auth-home" href="/">&larr; Back to home</a>
-        <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Authentication">
-          <button
-            id="tab-sign-in"
-            class="auth-tab is-active"
-            type="button"
-            role="tab"
-            aria-selected="true"
-          >
-            Sign in
-          </button>
-          <button
-            id="tab-sign-up"
-            class="auth-tab"
-            type="button"
-            role="tab"
-            aria-selected="false"
-          >
-            Create account
-          </button>
-        </div>
-
-        <form id="sign-in-form" class="auth-form" novalidate>
-          <label class="field" for="signin-email">
-            Email Address
-            <input
-              id="signin-email"
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <label class="field" for="signin-password">
-            Password
-            <span class="password-wrap">
-              <input
-                id="signin-password"
-                type="password"
-                autocomplete="current-password"
-                placeholder="Your password"
-                required
-              />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="signin-password"
-                aria-label="Show password"
-              >
-                Show
-              </button>
+      <div class="auth-shell">
+        <aside class="auth-showcase">
+          <a class="brand brand-inverse" href="/">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.8-4.8L9 7.2Z" fill="currentColor" /></svg>
             </span>
-          </label>
-          <div class="auth-row">
-            <label class="checkbox-label">
-              <input id="signin-remember" type="checkbox" checked />
-              Remember me
-            </label>
-            <button id="forgot-link" class="text-btn" type="button">
-              Forgot password?
+            <span>CRX Explainer</span>
+          </a>
+          <div class="auth-showcase-copy">
+            <span class="eyebrow eyebrow-inverse">Ask. Watch. Understand.</span>
+            <h2>Questions in.<br /><em>Clarity out.</em></h2>
+            <p>
+              Sign in to turn what you're curious about into a clear explanation
+              and a storyboard you can watch.
+            </p>
+          </div>
+          <ul class="auth-points">
+            <li>Simple, focused explanations</li>
+            <li>Animated storyboard scenes</li>
+            <li>Sign in with email or Google</li>
+          </ul>
+        </aside>
+
+        <div class="auth-card">
+          <a class="auth-home" href="/">&larr; Back to home</a>
+          <div class="auth-heading">
+            <h1 id="auth-title">Welcome back</h1>
+            <p id="auth-subtitle">Sign in to continue your conversations.</p>
+          </div>
+
+          <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Authentication">
+            <button
+              id="tab-sign-in"
+              class="auth-tab is-active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+            >
+              Sign in
+            </button>
+            <button
+              id="tab-sign-up"
+              class="auth-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+            >
+              Create account
             </button>
           </div>
-          <p id="signin-error" class="form-error" role="alert" hidden></p>
-          <button id="signin-submit" class="primary-btn" type="submit">Sign in</button>
-        </form>
 
-        <form id="sign-up-form" class="auth-form" novalidate hidden>
-          <label class="field" for="signup-name">
-            Full Name
-            <input
-              id="signup-name"
-              type="text"
-              autocomplete="name"
-              placeholder="Your name"
-              required
-            />
-          </label>
-          <label class="field" for="signup-email">
-            Email Address
-            <input
-              id="signup-email"
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <label class="field" for="signup-password">
-            Password
-            <span class="field-hint">Use at least 8 characters.</span>
-            <span class="password-wrap">
+          <form id="sign-in-form" class="auth-form" novalidate>
+            <label class="field" for="signin-email">
+              Email Address
               <input
-                id="signup-password"
-                type="password"
-                autocomplete="new-password"
-                placeholder="Min. 8 characters"
-                minlength="8"
+                id="signin-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
                 required
               />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="signup-password"
-                aria-label="Show password"
-              >
-                Show
+            </label>
+            <label class="field" for="signin-password">
+              Password
+              <span class="password-wrap">
+                <input
+                  id="signin-password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Your password"
+                  required
+                />
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="signin-password"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <div class="auth-row">
+              <label class="checkbox-label">
+                <input id="signin-remember" type="checkbox" checked />
+                Remember me
+              </label>
+              <button id="forgot-link" class="text-btn" type="button">
+                Forgot password?
               </button>
-            </span>
-          </label>
-          <label class="checkbox-label">
-            <input id="signup-remember" type="checkbox" checked />
-            Remember me
-          </label>
-          <p id="signup-error" class="form-error" role="alert" hidden></p>
-          <button id="signup-submit" class="primary-btn" type="submit">Create account</button>
-        </form>
+            </div>
+            <p id="signin-error" class="form-error" role="alert" hidden></p>
+            <button id="signin-submit" class="primary-btn" type="submit">Sign in</button>
+          </form>
 
-        <form id="forgot-form" class="auth-form" novalidate hidden>
-          <p class="auth-copy">
-            Enter your email and we'll send you a link to reset your password.
-          </p>
-          <label class="field" for="forgot-email">
-            Email Address
-            <input
-              id="forgot-email"
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-          <p id="forgot-error" class="form-error" role="alert" hidden></p>
-          <p id="forgot-success" class="form-message" role="status" hidden></p>
-          <button id="forgot-submit" class="primary-btn" type="submit">Send reset link</button>
-          <button id="forgot-back" class="text-btn auth-back" type="button">
-            Back to sign in
-          </button>
-        </form>
-
-        <form id="reset-form" class="auth-form" novalidate hidden>
-          <p class="auth-copy">Choose a new password for your account.</p>
-          <label class="field" for="reset-password">
-            New Password
-            <span class="field-hint">Use at least 8 characters.</span>
-            <span class="password-wrap">
+          <form id="sign-up-form" class="auth-form" novalidate hidden>
+            <label class="field" for="signup-name">
+              Full Name
               <input
-                id="reset-password"
-                type="password"
-                autocomplete="new-password"
-                placeholder="Min. 8 characters"
-                minlength="8"
+                id="signup-name"
+                type="text"
+                autocomplete="name"
+                placeholder="Your name"
                 required
               />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="reset-password"
-                aria-label="Show password"
-              >
-                Show
-              </button>
-            </span>
-          </label>
-          <label class="field" for="reset-confirm">
-            Confirm Password
-            <span class="password-wrap">
+            </label>
+            <label class="field" for="signup-email">
+              Email Address
               <input
-                id="reset-confirm"
-                type="password"
-                autocomplete="new-password"
-                placeholder="Confirm your password"
-                minlength="8"
+                id="signup-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
                 required
               />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="reset-confirm"
-                aria-label="Show password"
-              >
-                Show
-              </button>
-            </span>
-          </label>
-          <p id="reset-error" class="form-error" role="alert" hidden></p>
-          <button id="reset-submit" class="primary-btn" type="submit">Update password</button>
-          <button id="reset-back" class="text-btn auth-back" type="button">
-            Back to sign in
-          </button>
-        </form>
+            </label>
+            <label class="field" for="signup-password">
+              Password
+              <span class="field-hint">Use at least 8 characters.</span>
+              <span class="password-wrap">
+                <input
+                  id="signup-password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Min. 8 characters"
+                  minlength="8"
+                  required
+                />
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="signup-password"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <label class="checkbox-label">
+              <input id="signup-remember" type="checkbox" checked />
+              Remember me
+            </label>
+            <p id="signup-error" class="form-error" role="alert" hidden></p>
+            <button id="signup-submit" class="primary-btn" type="submit">Create account</button>
+          </form>
 
-        <div id="auth-divider" class="auth-divider"><span>or continue with</span></div>
+          <form id="forgot-form" class="auth-form" novalidate hidden>
+            <p class="auth-copy">
+              Enter your email and we'll send you a link to reset your password.
+            </p>
+            <label class="field" for="forgot-email">
+              Email Address
+              <input
+                id="forgot-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </label>
+            <p id="forgot-error" class="form-error" role="alert" hidden></p>
+            <p id="forgot-success" class="form-message" role="status" hidden></p>
+            <button id="forgot-submit" class="primary-btn" type="submit">Send reset link</button>
+            <button id="forgot-back" class="text-btn auth-back" type="button">
+              Back to sign in
+            </button>
+          </form>
 
-        <a id="google-btn" class="google-btn" href="/api/auth/google">
-          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-              fill="#4285F4"
-            />
-            <path
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              fill="#34A853"
-            />
-            <path
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-              fill="#FBBC05"
-            />
-            <path
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-              fill="#EA4335"
-            />
-          </svg>
-          Continue with Google
-        </a>
+          <form id="reset-form" class="auth-form" novalidate hidden>
+            <p class="auth-copy">Choose a new password for your account.</p>
+            <label class="field" for="reset-password">
+              New Password
+              <span class="field-hint">Use at least 8 characters.</span>
+              <span class="password-wrap">
+                <input
+                  id="reset-password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Min. 8 characters"
+                  minlength="8"
+                  required
+                />
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="reset-password"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <label class="field" for="reset-confirm">
+              Confirm Password
+              <span class="password-wrap">
+                <input
+                  id="reset-confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Confirm your password"
+                  minlength="8"
+                  required
+                />
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="reset-confirm"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <p id="reset-error" class="form-error" role="alert" hidden></p>
+            <button id="reset-submit" class="primary-btn" type="submit">Update password</button>
+            <button id="reset-back" class="text-btn auth-back" type="button">
+              Back to sign in
+            </button>
+          </form>
 
-        <p id="auth-notice" class="auth-notice" role="alert" hidden></p>
+          <div id="auth-divider" class="auth-divider"><span>or continue with</span></div>
+
+          <a id="google-btn" class="google-btn" href="/api/auth/google">
+            <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                fill="#4285F4"
+              />
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"
+              />
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                fill="#FBBC05"
+              />
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"
+              />
+            </svg>
+            Continue with Google
+          </a>
+
+          <p id="auth-notice" class="auth-notice" role="alert" hidden></p>
+        </div>
       </div>
     </section>
 
     <div id="app-view" hidden>
-      <header class="hero app-hero">
-        <h1>Ask. Watch. Understand.</h1>
-        <p>
-          Type a question and we'll turn the answer into an animated explainer
-          storyboard.
-        </p>
+      <header class="app-topbar">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.8-4.8L9 7.2Z" fill="currentColor" /></svg>
+          </span>
+          <span>CRX Explainer</span>
+        </a>
+        <div class="user-bar">
+          <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
+          <span class="user-meta">
+            <strong id="user-name"></strong>
+            <span id="user-email" class="user-email"></span>
+          </span>
+          <button id="account-btn" class="link-btn" type="button">Account</button>
+          <button id="signout-btn" class="link-btn" type="button">Sign out</button>
+        </div>
       </header>
 
-      <div class="user-bar">
-        <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
-        <span class="user-meta">
-          <strong id="user-name"></strong>
-          <span id="user-email" class="user-email"></span>
-        </span>
-        <button id="account-btn" class="link-btn" type="button">Account</button>
-        <button id="signout-btn" class="link-btn" type="button">Sign out</button>
-      </div>
+      <div class="app-main">
+        <section id="chat-welcome" class="chat-welcome">
+          <span class="eyebrow">AI Explainer</span>
+          <h1>What would you like to understand?</h1>
+          <p>
+            Ask a question below and we'll turn the answer into an animated
+            explainer storyboard.
+          </p>
+          <div class="suggestions" aria-label="Example questions">
+            <button class="suggestion" type="button" data-question="I don't understand photosynthesis">
+              I don't understand photosynthesis
+            </button>
+            <button class="suggestion" type="button" data-question="How do vaccines train the immune system?">
+              How do vaccines train the immune system?
+            </button>
+            <button class="suggestion" type="button" data-question="Why do seasons change?">
+              Why do seasons change?
+            </button>
+          </div>
+        </section>
 
-      <p id="app-notice" class="auth-notice app-notice" role="alert" hidden></p>
+        <p id="app-notice" class="auth-notice app-notice" role="alert" hidden></p>
 
-      <div id="verify-banner" class="verify-banner" hidden>
-        <span>Verify your email address to use the AI agent.</span>
-        <button id="resend-verify-btn" class="text-btn" type="button">
-          Resend verification email
-        </button>
-        <span id="verify-message" class="inline-message" role="status" hidden></span>
-      </div>
-
-      <section id="account-panel" class="account-panel" hidden>
-        <div class="account-head">
-          <h2>Account settings</h2>
-          <button id="account-close" class="text-btn" type="button">Close</button>
+        <div id="verify-banner" class="verify-banner" hidden>
+          <span>Verify your email address to use the AI agent.</span>
+          <button id="resend-verify-btn" class="text-btn" type="button">
+            Resend verification email
+          </button>
+          <span id="verify-message" class="inline-message" role="status" hidden></span>
         </div>
 
-        <form id="profile-form" class="account-form" novalidate>
-          <h3>Profile</h3>
-          <label class="field" for="profile-name">
-            Full Name
-            <input id="profile-name" type="text" autocomplete="name" required />
-          </label>
-          <label class="field" for="profile-email">
-            Email Address
-            <input id="profile-email" type="email" autocomplete="email" required />
-          </label>
-          <label class="field" for="profile-password">
-            Current Password
-            <span class="field-hint">
-              Required only when changing your email address.
-            </span>
-            <input
-              id="profile-password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Your current password"
-            />
-          </label>
-          <p id="profile-message" class="form-message" role="status" hidden></p>
-          <button id="profile-submit" class="primary-btn" type="submit">Save profile</button>
-        </form>
+        <section id="account-panel" class="account-panel" hidden>
+          <div class="account-head">
+            <h2>Account settings</h2>
+            <button id="account-close" class="text-btn" type="button">Close</button>
+          </div>
 
-        <form id="password-form" class="account-form" novalidate>
-          <h3>Password</h3>
-          <label class="field" for="current-password">
-            Current Password
-            <span class="field-hint">
-              Leave blank if you only use Google sign-in.
-            </span>
-            <span class="password-wrap">
+          <form id="profile-form" class="account-form" novalidate>
+            <h3>Profile</h3>
+            <label class="field" for="profile-name">
+              Full Name
+              <input id="profile-name" type="text" autocomplete="name" required />
+            </label>
+            <label class="field" for="profile-email">
+              Email Address
+              <input id="profile-email" type="email" autocomplete="email" required />
+            </label>
+            <label class="field" for="profile-password">
+              Current Password
+              <span class="field-hint">
+                Required only when changing your email address.
+              </span>
               <input
-                id="current-password"
+                id="profile-password"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Current password"
+                placeholder="Your current password"
               />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="current-password"
-                aria-label="Show password"
-              >
-                Show
-              </button>
-            </span>
-          </label>
-          <label class="field" for="new-password">
-            New Password
-            <span class="field-hint">Use at least 8 characters.</span>
-            <span class="password-wrap">
-              <input
-                id="new-password"
-                type="password"
-                autocomplete="new-password"
-                placeholder="Min. 8 characters"
-                minlength="8"
-                required
-              />
-              <button
-                class="pw-toggle"
-                type="button"
-                data-target="new-password"
-                aria-label="Show password"
-              >
-                Show
-              </button>
-            </span>
-          </label>
-          <p id="password-message" class="form-message" role="status" hidden></p>
-          <button id="password-submit" class="primary-btn" type="submit">
-            Update password
-          </button>
-        </form>
+            </label>
+            <p id="profile-message" class="form-message" role="status" hidden></p>
+            <button id="profile-submit" class="primary-btn" type="submit">Save profile</button>
+          </form>
 
-        <div class="account-form">
-          <h3>Google account</h3>
-          <div id="google-link-section">
-            <p id="google-link-status" class="account-copy"></p>
-            <a id="connect-google" class="google-btn" href="/api/auth/google?link=1">
-              <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-                  fill="#4285F4"
+          <form id="password-form" class="account-form" novalidate>
+            <h3>Password</h3>
+            <label class="field" for="current-password">
+              Current Password
+              <span class="field-hint">
+                Leave blank if you only use Google sign-in.
+              </span>
+              <span class="password-wrap">
+                <input
+                  id="current-password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Current password"
                 />
-                <path
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  fill="#34A853"
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="current-password"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <label class="field" for="new-password">
+              New Password
+              <span class="field-hint">Use at least 8 characters.</span>
+              <span class="password-wrap">
+                <input
+                  id="new-password"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Min. 8 characters"
+                  minlength="8"
+                  required
                 />
-                <path
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                  fill="#FBBC05"
-                />
-                <path
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                  fill="#EA4335"
-                />
-              </svg>
-              Connect Google account
-            </a>
+                <button
+                  class="pw-toggle"
+                  type="button"
+                  data-target="new-password"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </span>
+            </label>
+            <p id="password-message" class="form-message" role="status" hidden></p>
+            <button id="password-submit" class="primary-btn" type="submit">
+              Update password
+            </button>
+          </form>
+
+          <div class="account-form">
+            <h3>Google account</h3>
+            <div id="google-link-section">
+              <p id="google-link-status" class="account-copy"></p>
+              <a id="connect-google" class="google-btn" href="/api/auth/google?link=1">
+                <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    fill="#EA4335"
+                  />
+                </svg>
+                Connect Google account
+              </a>
+            </div>
           </div>
+
+          <div class="account-form">
+            <h3>Sessions</h3>
+            <button id="signout-all-btn" class="link-btn" type="button">
+              Sign out of all devices
+            </button>
+          </div>
+
+          <form id="delete-form" class="account-form danger-zone" novalidate>
+            <h3>Delete account</h3>
+            <p class="account-copy">This permanently removes your account and sessions.</p>
+            <label class="field" for="delete-password">
+              Password
+              <span class="field-hint">Leave blank if you only use Google sign-in.</span>
+              <input
+                id="delete-password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Your password"
+              />
+            </label>
+            <label class="field" for="delete-email">
+              Confirm Email Address
+              <span class="field-hint">
+                Required if you only use Google sign-in.
+              </span>
+              <input
+                id="delete-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@example.com"
+              />
+            </label>
+            <label class="checkbox-label">
+              <input id="delete-confirm" type="checkbox" />
+              I understand this cannot be undone
+            </label>
+            <p id="delete-message" class="form-error" role="alert" hidden></p>
+            <button id="delete-account-btn" class="danger-btn" type="submit">
+              Delete account
+            </button>
+          </form>
+        </section>
+
+        <div class="thread">
+          <div id="question-echo" class="bubble-user" hidden></div>
+
+          <section id="status" class="status ai-panel" hidden>
+            <div class="ai-avatar" aria-hidden="true">AI</div>
+            <div class="ai-panel-body">
+              <div class="status-head">
+                <span id="status-message">Working...</span>
+                <span id="status-progress" class="progress-label">0%</span>
+              </div>
+              <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+            </div>
+          </section>
+
+          <section id="research" class="research ai-panel" hidden>
+            <div class="ai-avatar" aria-hidden="true">AI</div>
+            <div class="ai-panel-body">
+              <div class="research-head">
+                <h2>AI explanation</h2>
+                <span class="badge">Google ADK</span>
+              </div>
+              <div id="research-body" class="research-body"></div>
+            </div>
+          </section>
+
+          <section id="storyboard" class="storyboard ai-panel" hidden>
+            <div class="ai-avatar" aria-hidden="true">AI</div>
+            <div class="ai-panel-body">
+              <div class="storyboard-head">
+                <h2 id="lesson-title"></h2>
+                <span class="badge">storyboard preview</span>
+              </div>
+              <div id="scenes" class="scenes"></div>
+            </div>
+          </section>
+
+          <p id="error" class="error" role="alert" hidden></p>
         </div>
 
-        <div class="account-form">
-          <h3>Sessions</h3>
-          <button id="signout-all-btn" class="link-btn" type="button">
-            Sign out of all devices
-          </button>
-        </div>
-
-        <form id="delete-form" class="account-form danger-zone" novalidate>
-          <h3>Delete account</h3>
-          <p class="account-copy">This permanently removes your account and sessions.</p>
-          <label class="field" for="delete-password">
-            Password
-            <span class="field-hint">Leave blank if you only use Google sign-in.</span>
+        <div class="composer-dock">
+          <form id="ask-form" class="ask-form" autocomplete="off">
+            <label class="sr-only" for="question">Ask a question</label>
             <input
-              id="delete-password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Your password"
+              id="question"
+              name="question"
+              type="text"
+              placeholder="Ask anything &mdash; e.g. I don't understand photosynthesis"
+              maxlength="500"
+              required
             />
-          </label>
-          <label class="field" for="delete-email">
-            Confirm Email Address
-            <span class="field-hint">
-              Required if you only use Google sign-in.
-            </span>
-            <input
-              id="delete-email"
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-            />
-          </label>
-          <label class="checkbox-label">
-            <input id="delete-confirm" type="checkbox" />
-            I understand this cannot be undone
-          </label>
-          <p id="delete-message" class="form-error" role="alert" hidden></p>
-          <button id="delete-account-btn" class="danger-btn" type="submit">
-            Delete account
-          </button>
-        </form>
-      </section>
-
-      <form id="ask-form" class="ask-form" autocomplete="off">
-        <input
-          id="question"
-          name="question"
-          type="text"
-          placeholder="e.g. I don't understand photosynthesis"
-          maxlength="500"
-          required
-        />
-        <button id="submit" type="submit">Explain</button>
-      </form>
-
-      <section id="status" class="status" hidden>
-        <div class="status-head">
-          <span id="status-message">Working...</span>
-          <span id="status-progress" class="progress-label">0%</span>
+            <button id="submit" type="submit">Explain</button>
+          </form>
+          <p class="composer-hint">
+            The explanation and storyboard are generated live by Google ADK.
+          </p>
         </div>
-        <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
-      </section>
 
-      <section id="research" class="research" hidden>
-        <div class="research-head">
-          <h2>AI explanation</h2>
-          <span class="badge">Google ADK</span>
-        </div>
-        <div id="research-body" class="research-body"></div>
-      </section>
-
-      <section id="storyboard" class="storyboard" hidden>
-        <div class="storyboard-head">
-          <h2 id="lesson-title"></h2>
-          <span class="badge">storyboard preview</span>
-        </div>
-        <div id="scenes" class="scenes"></div>
-      </section>
-
-      <p id="error" class="error" hidden></p>
-
-      <footer class="note">
-        The explanation and storyboard are generated live by Google ADK. TTS,
-        rendering, and video playback are the next steps.
-      </footer>
+        <footer class="note">
+          TTS, rendering, and video playback are the next steps.
+        </footer>
+      </div>
     </div>
   </main>
 

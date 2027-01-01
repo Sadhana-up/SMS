@@ -11,6 +11,10 @@ const scenesEl = document.getElementById("scenes");
 const researchEl = document.getElementById("research");
 const researchBody = document.getElementById("research-body");
 const errorEl = document.getElementById("error");
+const questionEcho = document.getElementById("question-echo");
+const chatWelcome = document.getElementById("chat-welcome");
+const authTitle = document.getElementById("auth-title");
+const authSubtitle = document.getElementById("auth-subtitle");
 
 const landingView = document.getElementById("landing-view");
 const authView = document.getElementById("auth-view");
@@ -105,6 +109,13 @@ const NOTICE_MESSAGES = {
   password_reset: "Password updated. Sign in with your new password.",
 };
 
+const AUTH_HEADINGS = {
+  "sign-in": ["Welcome back", "Sign in to continue your conversations."],
+  "sign-up": ["Create your account", "Start turning questions into clear visual explainers."],
+  forgot: ["Reset your password", "Enter your email and we'll send a secure link."],
+  reset: ["Choose a new password", "Pick something safe and easy to remember."],
+};
+
 let activeStream = null;
 let activeJobId = null;
 let currentUser = null;
@@ -173,6 +184,12 @@ function clearFormError(el) {
 
 function setUser(user) {
   currentUser = user;
+  document.querySelectorAll(".guest-only").forEach((el) => {
+    el.hidden = Boolean(user);
+  });
+  document.querySelectorAll(".user-only").forEach((el) => {
+    el.hidden = !user;
+  });
   if (!user) {
     userName.textContent = "";
     userEmail.textContent = "";
@@ -221,6 +238,9 @@ function resetAppState() {
   scenesEl.replaceChildren();
   researchEl.hidden = true;
   researchBody.replaceChildren();
+  questionEcho.hidden = true;
+  questionEcho.textContent = "";
+  chatWelcome.hidden = false;
   clearError();
   clearAppNotice();
 }
@@ -266,6 +286,10 @@ function showAuthPanel(mode) {
   const isSignUp = mode === "sign-up";
   const isForgot = mode === "forgot";
   const isReset = mode === "reset";
+
+  const heading = AUTH_HEADINGS[mode] || AUTH_HEADINGS["sign-in"];
+  authTitle.textContent = heading[0];
+  authSubtitle.textContent = heading[1];
 
   authTabs.hidden = !(isSignIn || isSignUp);
   authDivider.hidden = !(isSignIn || isSignUp);
@@ -367,8 +391,38 @@ async function loadSession() {
     return;
   }
 
-  resetToken = null;
   const path = window.location.pathname;
+
+  if (user) {
+    const hasAuthNotice = Boolean(info.notice || info.error);
+    const wantsApp =
+      path === "/chat" ||
+      path === "/login" ||
+      path === "/signup" ||
+      (path === "/" && hasAuthNotice);
+
+    if (wantsApp) {
+      enterApp(user);
+      if (info.notice) {
+        showAppNotice(NOTICE_MESSAGES[info.notice] || "Done.", false);
+      } else if (info.error) {
+        showAppNotice(
+          AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
+          true,
+        );
+      }
+      if (window.location.pathname !== "/chat") {
+        window.history.replaceState({}, "", "/chat");
+      }
+      return;
+    }
+
+    setUser(user);
+    showLandingView();
+    return;
+  }
+
+  resetToken = null;
   if (path === "/login" || path === "/signup") {
     showAuthView();
     showAuthPanel(path === "/signup" ? "sign-up" : "sign-in");
@@ -379,6 +433,20 @@ async function loadSession() {
         AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
         false,
       );
+    }
+    return;
+  }
+
+  if (path === "/chat") {
+    showAuthView();
+    showAuthPanel("sign-in");
+    if (info.error) {
+      showAuthNotice(
+        AUTH_ERROR_MESSAGES[info.error] || "Sign-in failed. Please try again.",
+        false,
+      );
+    } else {
+      showAuthNotice("Sign in to start chatting with the AI.", true);
     }
     return;
   }
@@ -400,6 +468,7 @@ async function loadSession() {
     return;
   }
 
+  setUser(null);
   showLandingView();
 }
 
@@ -599,6 +668,9 @@ form.addEventListener("submit", async (event) => {
   closeStream();
   activeJobId = null;
   submitBtn.disabled = true;
+  questionEcho.hidden = false;
+  questionEcho.textContent = question;
+  chatWelcome.hidden = true;
   storyboardEl.hidden = true;
   scenesEl.replaceChildren();
   researchEl.hidden = true;
@@ -637,6 +709,13 @@ form.addEventListener("submit", async (event) => {
     showError(err.message || "Could not reach the server.");
     submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   }
+});
+
+document.querySelectorAll(".suggestion").forEach((button) => {
+  button.addEventListener("click", () => {
+    questionInput.value = button.dataset.question || button.textContent.trim();
+    form.requestSubmit();
+  });
 });
 
 document.querySelectorAll(".pw-toggle").forEach((button) => {
@@ -697,7 +776,7 @@ signInForm.addEventListener("submit", async (event) => {
       return;
     }
     signInForm.reset();
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/chat");
     enterApp(body.user);
   } catch {
     showFormError(signinError, "Could not reach the server. Please try again.");
@@ -749,7 +828,7 @@ signUpForm.addEventListener("submit", async (event) => {
       return;
     }
     signUpForm.reset();
-    window.history.replaceState({}, "", "/");
+    window.history.replaceState({}, "", "/chat");
     enterApp(body.user);
     if (body.verification_email === "sent") {
       showAppNotice(
