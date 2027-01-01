@@ -510,10 +510,7 @@ def _create_auth_token(user_id: str, kind: str, ttl_seconds: int) -> str:
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     with _db() as conn:
-        conn.execute(
-            "DELETE FROM auth_tokens WHERE user_id = ? AND kind = ?",
-            (user_id, kind),
-        )
+        conn.execute("DELETE FROM auth_tokens WHERE expires_at <= ?", (now,))
         conn.execute(
             """
             INSERT INTO auth_tokens
@@ -530,6 +527,21 @@ def _create_auth_token(user_id: str, kind: str, ttl_seconds: int) -> str:
             ),
         )
     return token
+
+
+def _delete_auth_token(token: str) -> None:
+    with _db() as conn:
+        conn.execute(
+            "DELETE FROM auth_tokens WHERE token_hash = ?", (_token_hash(token),)
+        )
+
+
+def _supersede_auth_tokens(user_id: str, kind: str, keep_token: str) -> None:
+    with _db() as conn:
+        conn.execute(
+            "DELETE FROM auth_tokens WHERE user_id = ? AND kind = ? AND token_hash != ?",
+            (user_id, kind, _token_hash(keep_token)),
+        )
 
 
 def _consume_auth_token(token: str, kind: str) -> str | None:
@@ -555,12 +567,11 @@ def _base_url() -> str:
 
 
 async def _send_verification_email(user: dict[str, Any]) -> EmailDelivery:
-    token = _create_auth_token(
-        user["id"], "verify_email", settings.email_verify_ttl_seconds
-    )
+    kind = "verify_email"
+    token = _create_auth_token(user["id"], kind, settings.email_verify_ttl_seconds)
     link = f"{_base_url()}/api/auth/verify-email?token={token}"
     expires = _ttl_label(settings.email_verify_ttl_seconds)
-    return await send_email(
+    delivery = await send_email(
         to=user["email"],
         subject=f"Verify your email - {settings.app_name}",
         text=f"Verify your email address: {link}\n\nThis link expires in {expires}.",
@@ -570,15 +581,21 @@ async def _send_verification_email(user: dict[str, Any]) -> EmailDelivery:
             f"<p>This link expires in {expires}.</p>"
         ),
     )
+    if delivery == "failed":
+        _delete_auth_token(token)
+    else:
+        _supersede_auth_tokens(user["id"], kind, token)
+    return delivery
 
 
 async def _send_password_reset_email(user: dict[str, Any]) -> EmailDelivery:
+    kind = "reset_password"
     token = _create_auth_token(
-        user["id"], "reset_password", settings.password_reset_ttl_seconds
+        user["id"], kind, settings.password_reset_ttl_seconds
     )
     link = f"{_base_url()}/?reset_token={token}"
     expires = _ttl_label(settings.password_reset_ttl_seconds)
-    return await send_email(
+    delivery = await send_email(
         to=user["email"],
         subject=f"Reset your password - {settings.app_name}",
         text=f"Reset your password: {link}\n\nThis link expires in {expires}.",
@@ -588,6 +605,11 @@ async def _send_password_reset_email(user: dict[str, Any]) -> EmailDelivery:
             f"<p>This link expires in {expires}.</p>"
         ),
     )
+    if delivery == "failed":
+        _delete_auth_token(token)
+    else:
+        _supersede_auth_tokens(user["id"], kind, token)
+    return delivery
 
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
