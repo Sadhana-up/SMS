@@ -20,6 +20,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+from app.ai.text import response_text
 from app.config import settings
 
 load_dotenv()
@@ -166,8 +167,10 @@ async def run_research(question: str) -> str:
         async for event in _runner.run_async(
             user_id=USER_ID, session_id=session_id, new_message=message
         ):
-            if event.is_final_response() and event.content and event.content.parts:
-                text = event.content.parts[0].text or ""
+            if event.is_final_response():
+                extracted = response_text(event)
+                if extracted:
+                    text = extracted
     finally:
         await _session_service.delete_session(
             app_name=APP_NAME, user_id=USER_ID, session_id=session_id

@@ -20,6 +20,7 @@ from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
 from app.ai.researcher import _require_api_key
+from app.ai.text import response_text
 from app.config import settings
 from app.models import Lesson, Scene, Visual, VisualComponent, VisualType
 
@@ -480,10 +481,10 @@ async def _invoke_planner(prompt: str) -> object:
             state_delta = event.actions.state_delta if event.actions else {}
             if state_delta and OUTPUT_KEY in state_delta:
                 payload = state_delta[OUTPUT_KEY]
-            if event.is_final_response() and event.content and event.content.parts:
-                text = event.content.parts[0].text
-                if text:
-                    final_text = text
+            if event.is_final_response():
+                extracted = response_text(event)
+                if extracted:
+                    final_text = extracted
     finally:
         await _session_service.delete_session(
             app_name=APP_NAME, user_id=USER_ID, session_id=session_id

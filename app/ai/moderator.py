@@ -13,6 +13,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 from app.ai.researcher import _require_api_key
+from app.ai.text import response_text
 from app.config import settings
 
 APP_NAME = "crx-moderator"
@@ -151,10 +152,10 @@ async def check_question(question: str) -> ModerationDecision:
             state_delta = event.actions.state_delta if event.actions else {}
             if state_delta and OUTPUT_KEY in state_delta:
                 payload = state_delta[OUTPUT_KEY]
-            if event.is_final_response() and event.content and event.content.parts:
-                text = event.content.parts[0].text
-                if text:
-                    final_text = text
+            if event.is_final_response():
+                extracted = response_text(event)
+                if extracted:
+                    final_text = extracted
 
         if payload is None and final_text.strip():
             try:
