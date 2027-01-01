@@ -3,6 +3,7 @@ from pathlib import Path
 
 from app.ai import run_plan, run_research
 from app.ai.moderator import PolicyViolationError, check_question
+from app.ai.researcher import OutOfScopeError
 from app.models import JobStatus, Lesson
 from app.store import store
 
@@ -92,6 +93,15 @@ async def run_pipeline(job_id: str, question: str) -> None:
             progress=100,
             message="Question not accepted.",
             error=_policy_message(exc.category),
+        )
+    except OutOfScopeError:
+        logger.info("Job %s rejected by researcher as out of scope", job_id)
+        store.update(
+            job_id,
+            status=JobStatus.error,
+            progress=100,
+            message="Question not accepted.",
+            error=_policy_message("non_educational"),
         )
     except Exception:  # noqa: BLE001
         logger.exception("Job %s failed", job_id)

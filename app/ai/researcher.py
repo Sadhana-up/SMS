@@ -31,6 +31,10 @@ APP_NAME = "crx-researcher"
 USER_ID = "local-user"
 OUTPUT_KEY = "research"
 
+
+class OutOfScopeError(RuntimeError):
+    """The researcher rejected the question as outside educational scope."""
+
 _INSTRUCTION = """You are the research step of an educational video generator.
 
 You receive a user's question. Understand exactly what the user is asking and
@@ -172,5 +176,5 @@ async def run_research(question: str) -> str:
     if not text.strip():
         raise RuntimeError("The researcher agent returned an empty response.")
     if text.strip() == "OUT_OF_SCOPE":
-        raise RuntimeError("The question is outside the app's educational scope.")
+        raise OutOfScopeError("The question is outside the app's educational scope.")
     return text.strip()
