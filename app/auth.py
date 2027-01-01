@@ -200,6 +200,19 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _ttl_label(seconds: int) -> str:
+    if seconds % 86400 == 0:
+        days = seconds // 86400
+        return f"{days} day{'s' if days != 1 else ''}"
+    if seconds % 3600 == 0:
+        hours = seconds // 3600
+        return f"{hours} hour{'s' if hours != 1 else ''}"
+    if seconds % 60 == 0:
+        minutes = seconds // 60
+        return f"{minutes} minute{'s' if minutes != 1 else ''}"
+    return f"{seconds} seconds"
+
+
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -546,14 +559,15 @@ async def _send_verification_email(user: dict[str, Any]) -> EmailDelivery:
         user["id"], "verify_email", settings.email_verify_ttl_seconds
     )
     link = f"{_base_url()}/api/auth/verify-email?token={token}"
+    expires = _ttl_label(settings.email_verify_ttl_seconds)
     return await send_email(
         to=user["email"],
         subject=f"Verify your email - {settings.app_name}",
-        text=f"Verify your email address: {link}\n\nThis link expires in 24 hours.",
+        text=f"Verify your email address: {link}\n\nThis link expires in {expires}.",
         html=(
             "<p>Click the link below to verify your email address:</p>"
             f'<p><a href="{link}">Verify email</a></p>'
-            "<p>This link expires in 24 hours.</p>"
+            f"<p>This link expires in {expires}.</p>"
         ),
     )
 
@@ -563,14 +577,15 @@ async def _send_password_reset_email(user: dict[str, Any]) -> EmailDelivery:
         user["id"], "reset_password", settings.password_reset_ttl_seconds
     )
     link = f"{_base_url()}/?reset_token={token}"
+    expires = _ttl_label(settings.password_reset_ttl_seconds)
     return await send_email(
         to=user["email"],
         subject=f"Reset your password - {settings.app_name}",
-        text=f"Reset your password: {link}\n\nThis link expires in 1 hour.",
+        text=f"Reset your password: {link}\n\nThis link expires in {expires}.",
         html=(
             "<p>Click the link below to set a new password:</p>"
             f'<p><a href="{link}">Reset password</a></p>'
-            "<p>This link expires in 1 hour.</p>"
+            f"<p>This link expires in {expires}.</p>"
         ),
     )
 
