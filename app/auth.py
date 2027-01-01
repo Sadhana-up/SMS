@@ -809,6 +809,10 @@ async def update_profile(
                     """,
                     (email, now, user["id"]),
                 )
+                conn.execute(
+                    "DELETE FROM auth_tokens WHERE user_id = ? AND kind = 'reset_password'",
+                    (user["id"],),
+                )
     except sqlite3.IntegrityError:
         raise HTTPException(
             status_code=409, detail="An account with this email already exists."
@@ -883,6 +887,10 @@ async def change_password(
             )
         else:
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+        conn.execute(
+            "DELETE FROM auth_tokens WHERE user_id = ? AND kind = 'reset_password'",
+            (user["id"],),
+        )
 
     _audit("password_changed", request, user_id=user["id"], email=user["email"])
     return {"ok": True}
