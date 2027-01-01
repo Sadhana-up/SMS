@@ -108,11 +108,10 @@ async def job_events(
     async def event_generator():
         try:
             current = store.get(job_id)
-            while True:
-                if current is not None:
-                    yield {"event": "progress", "data": current.model_dump_json()}
-                    if store.is_terminal(current.status):
-                        break
+            while current is not None:
+                yield {"event": "progress", "data": current.model_dump_json()}
+                if store.is_terminal(current.status):
+                    break
                 try:
                     current = await asyncio.wait_for(queue.get(), timeout=15)
                 except asyncio.TimeoutError:
